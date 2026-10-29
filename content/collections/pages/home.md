@@ -34,8 +34,8 @@ action_sections:
   - type: action_section
     title: 'Fund Our Work'
     description: 'With government funding for reforestation and rewilding tenuous, we increasingly rely on our amazing community to keep us growing regardless of political shifts. Help Protect Earth continue to restore ecosystems and improve biodiversity across the country:'
-    button_text: 'Sponsor Trees →'
-    button_url: /act-now/sponsor-trees
+    button_text: 'Sponsor Rewilding →'
+    button_url: /act-now/sponsor
   - type: action_section
     title: 'Support the Land Fund'
     description: 'Help us put down roots! Your donations to our Land Fund let us seize the moment when the perfect piece of land comes up for sale. Every penny helps us secure community woodlands, healthier ecosystems, and a greener future for generations to come.'

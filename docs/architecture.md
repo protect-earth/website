@@ -51,6 +51,24 @@ Current conceptual collections:
 2. sync-sites.js with --replace-images downloads and optimizes image assets.
 3. Content frontmatter is updated to local image paths.
 
+### Sponsorship Store
+
+The sponsor page is generated at build time from Shopify Storefront API products and
+collections. Collections appear as product categories; available products outside a
+collection appear under "Other products". Configure the public Shopify environment
+variables in `.env.example` and rebuild to publish catalogue changes. The Trees and
+Biodiversity descriptions fall back to copy from the existing shop homepage because
+its theme text is not available as collection descriptions in the Storefront API.
+Adding a collection description in Shopify overrides that fallback.
+Product pages show the Shopify image gallery, with thumbnails and an enlarged view.
+The enlarged view displays an image's Shopify alt text as a caption when available.
+Recurring sponsorship is offered only for variants with a recurring Shopify selling
+plan; products requiring a plan cannot be purchased as a one-off.
+The sponsor catalogue excludes the legacy `monthly-tree-subscription` product.
+Product purchase options separate personal sponsorship from gifts. The
+one-time/monthly toggle applies to both when a recurring plan is available. Switching
+between sponsorship options resets recipient details and quantity.
+
 ## Operational Notes
 
 - Keep scripts and collection schemas aligned.

@@ -9,8 +9,8 @@ tree:
   - entry: projects
   - entry: act-now
     children:
-      - entry: sponsor-trees
       - entry: general-donation
+      - entry: sponsor
       - entry: land-fund
   - entry: about
     children:

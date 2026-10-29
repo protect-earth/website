@@ -1,0 +1,118 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import ContentHero from '../../../components/ContentHero.astro';
+import { heroDonate } from '../../../assets/hero-images';
+import { formatMoney, getCollections, getProducts, imageUrl } from '../../../lib/shopify';
+
+const [allProducts, collections] = await Promise.all([getProducts(), getCollections()]);
+const products = allProducts.filter(
+	(product) => product.availableForSale && product.handle !== 'monthly-tree-subscription',
+);
+const groupedHandles = new Set(collections.flatMap((collection) => collection.productHandles));
+// The current shop homepage descriptions are theme content, not collection descriptions.
+const themeDescriptions: Record<string, string> = {
+	frontpage:
+		'Plant one tree in the UK and get a certificate, sponsoring a tree we’ve either recently planted, or will plant as soon as tree planting season kicks off again in October.',
+	biodiversity:
+		'We do all sorts of habitat restoration, from hedgerows and wildflower meadows to ancient woodland restoration and invasive species removal. Enable us to get stuck into these exciting projects and get a certificate showing what has been done and where.',
+};
+const groups = collections
+	.map((collection) => {
+		const handles = new Set(collection.productHandles);
+		return {
+			title: collection.title,
+			description: collection.description || themeDescriptions[collection.handle] || '',
+			products: products.filter((product) => handles.has(product.handle)),
+		};
+	})
+	.filter((group) => group.products.length > 0);
+const otherProducts = products.filter((product) => !groupedHandles.has(product.handle));
+if (otherProducts.length > 0)
+	groups.push({ title: 'Other products', description: '', products: otherProducts });
+---
+
+<Layout
+	title="Sponsor rewilding"
+	breadcrumb="Sponsor"
+	description="Want more trees, hedgerows, wetlands and grasslands? Support rewilding across the UK as we create and restore habitats near you."
+>
+	<ContentHero
+		imgSrc={heroDonate}
+		imgAlt="Group of people planting young trees in a row in a field"
+		title="Sponsor rewilding"
+	>
+		<p>
+			Plant a tree or sponsor rewilding by the square meter for yourself or as a gift, once or every
+			month.
+		</p>
+	</ContentHero>
+
+	<section class="page-sections wrap stack">
+		{products.length === 0 && <p>Nothing is available right now. Please check back soon.</p>}
+
+		{
+			groups.map((group) => (
+				<section class="stack">
+					<h2>{group.title}</h2>
+					{group.description && <p>{group.description}</p>}
+					<ul class="products">
+						{group.products.map((product) => (
+							<li class="squircle">
+								<a href={`/act-now/sponsor/${product.handle}`}>
+									{product.featuredImage && (
+										<img
+											src={imageUrl(product.featuredImage.url, 600)}
+											alt={product.featuredImage.altText ?? product.title}
+											width="600"
+											height="400"
+											loading="lazy"
+										/>
+									)}
+									<h3>{product.title}</h3>
+									<p>From {formatMoney(product.priceRange.minVariantPrice)}</p>
+								</a>
+							</li>
+						))}
+					</ul>
+				</section>
+			))
+		}
+	</section>
+</Layout>
+
+<style>
+	.products {
+		list-style: none;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+		gap: var(--space-m);
+	}
+
+	li {
+		background: var(--white);
+		overflow: hidden;
+	}
+
+	a {
+		display: block;
+		height: 100%;
+		color: inherit;
+		text-decoration: none;
+	}
+
+	img {
+		width: 100%;
+		aspect-ratio: 3 / 2;
+		object-fit: cover;
+	}
+
+	h3 {
+		font-size: var(--font-m);
+		padding: var(--space-xs) var(--space-s) 0;
+	}
+
+	.products p {
+		padding: var(--space-3xs) var(--space-s) var(--space-s);
+	}
+</style>

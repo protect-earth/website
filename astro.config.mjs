@@ -9,7 +9,7 @@ import sitemap from '@astrojs/sitemap';
 export default defineConfig({
 	site: 'https://protect.earth',
 	output: 'static',
-	adapter: netlify(),
+	adapter: netlify({ devFeatures: false }),
 	compressHTML: true,
 
 	redirects: {
@@ -28,6 +28,7 @@ export default defineConfig({
 		'/blog': '/articles',
 		'/donate': '/act-now/general-donation',
 		'/projects': '/sites',
+		'/act-now/sponsor-trees': '/act-now/sponsor',
 	},
 
 	vite: {

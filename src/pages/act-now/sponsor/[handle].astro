@@ -1,0 +1,580 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import Close from '../../../assets/icons/xmark.svg';
+import { getProduct, getProducts, imageUrl } from '../../../lib/shopify';
+
+export async function getStaticPaths() {
+	const products = await getProducts();
+	const full = await Promise.all(products.map((p) => getProduct(p.handle)));
+
+	return full
+		.filter((product) => product !== null)
+		.map((product) => ({ params: { handle: product.handle }, props: { product } }));
+}
+
+const { product } = Astro.props;
+const variants = product.variants.nodes;
+const images = product.featuredImage
+	? [
+			product.featuredImage,
+			...product.images.nodes.filter((image) => image.url !== product.featuredImage.url),
+		]
+	: product.images.nodes;
+const image = images[0];
+---
+
+<Layout
+	title={product.title}
+	breadcrumb={product.title}
+	description={product.description.slice(0, 160)}
+>
+	<section class="page-sections wrap stack">
+		<p><a href="/act-now/sponsor">&larr; All products</a></p>
+
+		<div class="product">
+			<div class="stack">
+				{
+					image && (
+						<>
+							<a
+								class="gallery-main"
+								href={imageUrl(image.url, 1600)}
+								data-gallery-main
+								data-caption={image.altText ?? ''}
+								aria-label="Enlarge product image"
+							>
+								<img
+									class="squircle"
+									src={imageUrl(image.url, 900)}
+									alt={image.altText ?? product.title}
+									width="900"
+									height="600"
+								/>
+							</a>
+							{images.length > 1 && (
+								<ul class="gallery-thumbnails" aria-label="Product images">
+									{images.map((item, index) => (
+										<li>
+											<a
+												href={imageUrl(item.url, 1600)}
+												data-gallery-thumbnail
+												data-display-src={imageUrl(item.url, 900)}
+												data-caption={item.altText ?? ''}
+												aria-label={`View image ${index + 1} of ${images.length}`}
+												aria-current={index === 0 ? 'true' : undefined}
+											>
+												<img
+													src={imageUrl(item.url, 160)}
+													alt={item.altText ?? product.title}
+													width="160"
+													height="160"
+													loading="lazy"
+												/>
+											</a>
+										</li>
+									))}
+								</ul>
+							)}
+							<dialog data-gallery-dialog aria-label="Enlarged product image">
+								<button
+									type="button"
+									class="gallery-close"
+									data-gallery-close
+									aria-label="Close image"
+								>
+									<Close width={18} height={18} aria-hidden="true" />
+								</button>
+								<figure>
+									<img src={imageUrl(image.url, 1600)} alt={image.altText ?? product.title} />
+									<figcaption data-gallery-caption hidden={!image.altText}>
+										{image.altText}
+									</figcaption>
+								</figure>
+							</dialog>
+						</>
+					)
+				}
+				<form
+					class="purchase-options squircle stack"
+					data-purchase
+					data-variants={JSON.stringify(variants)}
+					data-requires-plan={String(product.requiresSellingPlan)}
+				>
+					<h2>Sponsorship options</h2>
+					{
+						variants.length > 1 ? (
+							<label>
+								Option
+								<select name="variant">
+									{variants.map((v) => (
+										<option value={v.id} disabled={!v.availableForSale}>
+											{v.title}
+										</option>
+									))}
+								</select>
+							</label>
+						) : (
+							<input type="hidden" name="variant" value={variants[0].id} />
+						)
+					}
+					<fieldset class="frequency" data-frequency hidden>
+						<legend class="visually-hidden">Sponsorship frequency</legend>
+						<label
+							><input type="radio" name="frequency" value="once" checked /><span>One-Time</span
+							></label
+						>
+						<label
+							><input type="radio" name="frequency" value="monthly" /><span>Monthly</span></label
+						>
+					</fieldset>
+					<label data-plan-row hidden>Purchase option <select name="plan"></select></label>
+					<p class="price" data-price aria-live="polite"></p>
+					<div class="purchase-sections">
+						<details data-purchase-section="self" open>
+							<summary>For me</summary>
+							<p class="purchase-note">
+								Your certificate will be sent to the billing email after checkout.
+							</p>
+						</details>
+						<details data-purchase-section="gift">
+							<summary>In the name of</summary>
+							<div class="stack gift-fields">
+								<label
+									>Recipient name <input type="text" name="recipient" autocomplete="off" /></label
+								>
+								<label
+									>Recipient email <input
+										type="email"
+										name="recipientEmail"
+										autocomplete="off"
+									/></label
+								>
+							</div>
+						</details>
+					</div>
+					<label
+						>Quantity <input
+							type="number"
+							name="quantity"
+							min="1"
+							max="999"
+							value="1"
+							required
+						/></label
+					>
+					<button type="submit" class="button">Continue to checkout</button>
+					<p data-status role="status"></p>
+				</form>
+			</div>
+
+			<div class="stack">
+				<h1>{product.title}</h1>
+				<div class="prose stack product-description" set:html={product.descriptionHtml} />
+			</div>
+		</div>
+	</section>
+</Layout>
+
+<script>
+	import {
+		RECIPIENT_EMAIL_KEY,
+		RECIPIENT_NAME_KEY,
+		createCheckout,
+		formatMoney,
+		type Variant,
+	} from '../../../lib/shopify';
+
+	document.querySelectorAll<HTMLParagraphElement>('.product-description p').forEach((paragraph) => {
+		if (
+			!paragraph.textContent?.trim() &&
+			Array.from(paragraph.querySelectorAll('*')).every((element) =>
+				['SPAN', 'BR', 'META', 'STRONG', 'B', 'EM', 'I'].includes(element.tagName),
+			)
+		) {
+			paragraph.remove();
+		}
+	});
+
+	const galleryMain = document.querySelector<HTMLAnchorElement>('[data-gallery-main]');
+	const galleryImage = galleryMain?.querySelector<HTMLImageElement>('img');
+	const galleryDialog = document.querySelector<HTMLDialogElement>('[data-gallery-dialog]');
+	const enlargedImage = galleryDialog?.querySelector<HTMLImageElement>('img');
+	const caption = galleryDialog?.querySelector<HTMLElement>('[data-gallery-caption]');
+	const thumbnails = document.querySelectorAll<HTMLAnchorElement>('[data-gallery-thumbnail]');
+
+	if (galleryMain && galleryImage && galleryDialog && enlargedImage && caption) {
+		thumbnails.forEach((thumbnail) => {
+			thumbnail.addEventListener('click', (event) => {
+				event.preventDefault();
+				const image = thumbnail.querySelector('img')!;
+				galleryImage.src = thumbnail.dataset.displaySrc!;
+				galleryImage.alt = image.alt;
+				galleryMain.href = thumbnail.href;
+				galleryMain.dataset.caption = thumbnail.dataset.caption ?? '';
+				thumbnails.forEach((item) => item.removeAttribute('aria-current'));
+				thumbnail.setAttribute('aria-current', 'true');
+			});
+		});
+		galleryMain.addEventListener('click', (event) => {
+			event.preventDefault();
+			enlargedImage.src = galleryMain.href;
+			enlargedImage.alt = galleryImage.alt;
+			caption.textContent = galleryMain.dataset.caption ?? '';
+			caption.hidden = !caption.textContent.trim();
+			galleryDialog.showModal();
+		});
+		galleryDialog.querySelector('[data-gallery-close]')?.addEventListener('click', () => {
+			galleryDialog.close();
+		});
+		galleryDialog.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape') galleryDialog.close();
+		});
+	}
+
+	const purchaseSections = document.querySelectorAll<HTMLDetailsElement>('[data-purchase-section]');
+	const form = document.querySelector<HTMLFormElement>('[data-purchase]')!;
+	const giftSection = form.querySelector<HTMLDetailsElement>('[data-purchase-section=gift]')!;
+	const variants: Variant[] = JSON.parse(form.dataset.variants!);
+	const requiresPlan = form.dataset.requiresPlan === 'true';
+	const variantInput = form.querySelector<HTMLInputElement | HTMLSelectElement>('[name=variant]')!;
+	const frequency = form.querySelector<HTMLFieldSetElement>('[data-frequency]')!;
+	const once = form.querySelector<HTMLInputElement>('[name=frequency][value=once]')!;
+	const monthly = form.querySelector<HTMLInputElement>('[name=frequency][value=monthly]')!;
+	const recipient = form.querySelector<HTMLInputElement>('[name=recipient]')!;
+	const recipientEmail = form.querySelector<HTMLInputElement>('[name=recipientEmail]')!;
+	const planInput = form.querySelector<HTMLSelectElement>('[name=plan]')!;
+	const planRow = form.querySelector<HTMLElement>('[data-plan-row]')!;
+	const quantity = form.querySelector<HTMLInputElement>('[name=quantity]')!;
+	const price = form.querySelector<HTMLElement>('[data-price]')!;
+	const status = form.querySelector<HTMLElement>('[data-status]')!;
+	const submitButton = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+	let generation = 0;
+
+	const selected = () =>
+		variants.find((variant) => variant.id === variantInput.value) ?? variants[0];
+
+	function renderVariant() {
+		const plans = selected().sellingPlanAllocations.nodes;
+		const recurringPlans = plans.filter((plan) => plan.sellingPlan.recurringDeliveries);
+		const otherPlans = plans.filter((plan) => !plan.sellingPlan.recurringDeliveries);
+		const recurringIsRequired =
+			requiresPlan && recurringPlans.length > 0 && otherPlans.length === 0;
+		frequency.hidden = recurringPlans.length === 0;
+		once.disabled = recurringIsRequired;
+		monthly.disabled = recurringPlans.length === 0;
+		if (recurringIsRequired) monthly.checked = true;
+		if (recurringPlans.length === 0) once.checked = true;
+		renderPlans();
+	}
+
+	function renderPlans() {
+		const variant = selected();
+		const plans = variant.sellingPlanAllocations.nodes.filter(
+			(plan) => plan.sellingPlan.recurringDeliveries === monthly.checked,
+		);
+		const previousPlan = planInput.value;
+		planInput.replaceChildren();
+		if (!monthly.checked && !requiresPlan) {
+			planInput.add(new Option(`One-time (${formatMoney(variant.price)})`, ''));
+		}
+		plans.forEach((allocation) => {
+			const planPrice = allocation.priceAdjustments[0]?.price ?? variant.price;
+			planInput.add(
+				new Option(
+					`${allocation.sellingPlan.name} (${formatMoney(planPrice)})`,
+					allocation.sellingPlan.id,
+				),
+			);
+		});
+		if (Array.from(planInput.options).some((option) => option.value === previousPlan)) {
+			planInput.value = previousPlan;
+		}
+		planRow.hidden = planInput.options.length < 2;
+		const unavailable =
+			planInput.options.length === 0 ||
+			!variant.availableForSale ||
+			!Array.from(purchaseSections).some((section) => section.open);
+		submitButton.disabled = unavailable;
+		status.textContent = unavailable ? 'No purchase option is available for this selection.' : '';
+		renderPrice();
+	}
+
+	function renderPrice() {
+		const variant = selected();
+		const plan = variant.sellingPlanAllocations.nodes.find(
+			(allocation) => allocation.sellingPlan.id === planInput.value,
+		);
+		const unit = plan?.priceAdjustments[0]?.price ?? variant.price;
+		price.textContent = formatMoney(unit) + (monthly.checked && plan ? ' per month' : '');
+	}
+
+	variantInput.addEventListener('change', renderVariant);
+	frequency.addEventListener('change', renderPlans);
+	planInput.addEventListener('change', renderPrice);
+	renderVariant();
+
+	form.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		submitButton.disabled = true;
+		status.textContent = 'Taking you to checkout…';
+		const requestGeneration = generation;
+		const attributes = giftSection.open
+			? [
+					{ key: RECIPIENT_NAME_KEY, value: recipient.value.replace(/,/g, ' ').trim() },
+					{ key: RECIPIENT_EMAIL_KEY, value: recipientEmail.value.replace(/,/g, '').trim() },
+				]
+			: [];
+		try {
+			const checkoutUrl = await createCheckout({
+				merchandiseId: selected().id,
+				quantity: Number(quantity.value) || 1,
+				...(planInput.value ? { sellingPlanId: planInput.value } : {}),
+				...(attributes.length ? { attributes } : {}),
+			});
+			if (generation === requestGeneration) window.location.href = checkoutUrl;
+		} catch {
+			if (generation === requestGeneration) {
+				status.textContent = 'Sorry, we could not start checkout. Please try again.';
+				submitButton.disabled = false;
+			}
+		}
+	});
+	purchaseSections.forEach((section) => {
+		section.addEventListener('toggle', () => {
+			generation++;
+			if (section.open) {
+				purchaseSections.forEach((other) => {
+					if (other !== section) other.open = false;
+				});
+				recipient.value = '';
+				recipientEmail.value = '';
+				quantity.value = '1';
+			}
+			recipient.required = giftSection.open;
+			recipientEmail.required = giftSection.open;
+			renderPlans();
+		});
+	});
+</script>
+
+<style>
+	.product {
+		display: grid;
+		gap: var(--space-l);
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		align-items: start;
+	}
+
+	@media screen and (max-width: 740px) {
+		.product {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	h1 {
+		font-size: var(--font-xl);
+	}
+
+	:global(.product-description :is(p, li, span, strong, em, a)[style]) {
+		font-family: inherit !important;
+		font-size: inherit !important;
+		line-height: inherit !important;
+		color: inherit !important;
+		background-color: transparent !important;
+	}
+
+	:global(.product-description a[style]) {
+		color: var(--prose-link) !important;
+	}
+
+	:global(.product-description > *) {
+		margin-block: 0 !important;
+	}
+
+	:global(.product-description > * + *) {
+		margin-block-start: var(--space-s) !important;
+	}
+
+	.gallery-main {
+		display: block;
+		cursor: zoom-in;
+	}
+
+	.gallery-main img {
+		width: 100%;
+		height: auto;
+	}
+
+	.gallery-thumbnails {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2xs);
+		margin-block-start: var(--space-s);
+	}
+
+	.gallery-thumbnails a {
+		display: block;
+		width: 4.5rem;
+		border: 2px solid transparent;
+		border-radius: var(--radius-s);
+		overflow: hidden;
+	}
+
+	.gallery-thumbnails a[aria-current='true'] {
+		border-color: var(--border-focus);
+	}
+
+	.gallery-thumbnails img {
+		width: 100%;
+		aspect-ratio: 1;
+		object-fit: cover;
+	}
+
+	dialog {
+		position: fixed;
+		max-width: min(95vw, 100rem);
+		max-height: 95vh;
+		padding: 0;
+		border: 0;
+		background: transparent;
+	}
+
+	dialog::backdrop {
+		background: var(--black-alpha-90);
+	}
+
+	dialog img {
+		display: block;
+		width: auto;
+		max-height: 90vh;
+		object-fit: contain;
+	}
+
+	.gallery-close {
+		position: absolute;
+		top: var(--space-2xs);
+		right: var(--space-2xs);
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		color: var(--white);
+		background: var(--black-alpha-70);
+	}
+
+	.gallery-close:hover,
+	.gallery-close:focus-visible {
+		background: var(--black-alpha-90);
+	}
+
+	dialog figure {
+		position: relative;
+	}
+
+	dialog figcaption {
+		position: absolute;
+		inset: auto 0 0;
+		padding: var(--space-xs);
+		color: var(--white);
+		background: var(--black-alpha-70);
+		font-size: var(--font-xs);
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+
+	.purchase-options {
+		background: var(--white);
+	}
+
+	.purchase-options h2 {
+		font-size: var(--font-m);
+		margin-block: 0;
+	}
+
+	details + details {
+		border-block-start: 1px solid var(--border-color);
+	}
+
+	summary {
+		padding-block: var(--space-xs);
+		font-size: var(--font-s);
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	form {
+		margin: 0;
+		max-width: none;
+	}
+
+	.gallery-main ~ .purchase-options {
+		margin-block-start: var(--space-l);
+	}
+
+	.gift-fields {
+		padding-block: 0 var(--space-s);
+	}
+
+	.purchase-note {
+		padding-block-end: var(--space-s);
+	}
+
+	label {
+		display: grid;
+		gap: var(--space-3xs);
+	}
+
+	.frequency {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0;
+		padding: var(--space-3xs);
+		border-radius: var(--radius-m);
+		background: var(--grey-light);
+	}
+
+	.frequency label {
+		position: relative;
+		cursor: pointer;
+	}
+
+	.frequency input {
+		position: absolute;
+		opacity: 0;
+	}
+
+	.frequency span {
+		padding: var(--space-2xs);
+		border-radius: var(--radius-s);
+		text-align: center;
+	}
+
+	.frequency input:checked + span {
+		background: var(--green-dark);
+		color: var(--body-text-light);
+	}
+
+	.frequency input:disabled + span {
+		opacity: 0.5;
+	}
+
+	.frequency input:focus-visible + span {
+		outline: 3px solid var(--border-focus);
+		outline-offset: 2px;
+	}
+
+	.price {
+		font-size: var(--font-m);
+		font-weight: 600;
+	}
+
+	button:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+</style>
