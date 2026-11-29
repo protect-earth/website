@@ -14,6 +14,8 @@ export default defineConfig({
 
 	redirects: {
 		'/articles/deep-roots-ancient-woodlands-matter': '/articles/restoring-ancient-woodlands',
+		'/articles/ancient-woodlands-places-of-huge-ecological-diversity':
+			'/articles/restoring-ancient-woodlands',
 		'/articles/restoring-ancient-woodlands-a-practical-guide-from-high-wood':
 			'/articles/restoring-ancient-woodlands',
 		'/articles/misconception-planting-in-straight-lines-is-lazy-or-bad':
