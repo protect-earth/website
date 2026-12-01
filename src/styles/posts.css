@@ -57,6 +57,7 @@
 	}
 
 	.prose {
+		max-inline-size: var(--measure);
 		margin: auto;
 		margin-block: var(--space-2xl);
 
