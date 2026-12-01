@@ -14,12 +14,25 @@ export type SellingPlanAllocation = {
 	priceAdjustments: { price: Money }[];
 };
 
+export type BundleComponent = {
+	quantity: number;
+	productVariant: {
+		id: string;
+		title: string;
+		product: {
+			title: string;
+			featuredImage: Image | null;
+		};
+	};
+};
+
 export type Variant = {
 	id: string;
 	title: string;
 	availableForSale: boolean;
 	price: Money;
 	sellingPlanAllocations: { nodes: SellingPlanAllocation[] };
+	components: { nodes: BundleComponent[] };
 };
 
 export type ProductSummary = {
@@ -102,6 +115,19 @@ const PRODUCT_FIELDS = `
 				nodes {
 					sellingPlan { id name recurringDeliveries }
 					priceAdjustments { price { amount currencyCode } }
+				}
+			}
+			components(first: 50) {
+				nodes {
+					quantity
+					productVariant {
+						id
+						title
+						product {
+							title
+							featuredImage { url altText }
+						}
+					}
 				}
 			}
 		}
@@ -222,16 +248,18 @@ export type CheckoutLine = {
 };
 
 // Creates a Shopify-hosted cart and returns its URL, so Shopify handles the cart and checkout
-export async function createCheckout(line: CheckoutLine): Promise<string> {
+export async function createCheckout(lines: CheckoutLine[]): Promise<string> {
+	if (lines.length === 0) throw new Error('Cannot create a checkout with no items');
 	const { cartCreate } = await storefront<{
 		cartCreate: { cart: { checkoutUrl: string } | null; userErrors: { message: string }[] };
 	}>(
 		`mutation($lines: [CartLineInput!]!) {
 			cartCreate(input: { lines: $lines }) { cart { checkoutUrl } userErrors { message } }
 		}`,
-		{ lines: [line] },
+		{ lines },
 	);
 
+	if (cartCreate.userErrors.length > 0) throw new Error(cartCreate.userErrors[0].message);
 	if (!cartCreate.cart) throw new Error(cartCreate.userErrors[0]?.message ?? 'Cart failed');
 	return cartCreate.cart.checkoutUrl;
 }

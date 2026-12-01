@@ -99,6 +99,7 @@ const image = images[0];
 					data-purchase
 					data-variants={JSON.stringify(variants)}
 					data-requires-plan={String(product.requiresSellingPlan)}
+					data-product-image={image ? imageUrl(image.url, 600) : ''}
 				>
 					<h2>Sponsorship options</h2>
 					{
@@ -162,13 +163,56 @@ const image = images[0];
 							required
 						/></label
 					>
-					<button type="submit" class="button">Continue to checkout</button>
+					<div class="purchase-actions">
+						<button type="button" class="button" data-cart-add data-purchase-button
+							>Add to cart</button
+						>
+						<button type="submit" class="button-ghost" value="checkout" data-purchase-button
+							>Buy now</button
+						>
+					</div>
 					<p data-status role="status"></p>
 				</form>
 			</div>
 
 			<div class="stack">
 				<h1>{product.title}</h1>
+				{
+					variants.some((variant) => variant.components.nodes.length > 0) && (
+						<section
+							class="bundle-contents squircle"
+							data-bundle-contents
+							hidden={variants[0].components.nodes.length === 0}
+						>
+							<h2>Inside this bundle</h2>
+							<ul class="bundle-items" data-bundle-items>
+								{variants[0].components.nodes.map((component) => (
+									<li>
+										{component.productVariant.product.featuredImage && (
+											<img
+												src={imageUrl(component.productVariant.product.featuredImage.url, 160)}
+												alt={
+													component.productVariant.product.featuredImage.altText ??
+													component.productVariant.product.title
+												}
+												width="160"
+												height="160"
+												loading="lazy"
+											/>
+										)}
+										<div>
+											<strong>{component.productVariant.product.title}</strong>
+											{component.productVariant.title !== 'Default Title' && (
+												<p>{component.productVariant.title}</p>
+											)}
+											<p>Quantity: {component.quantity}</p>
+										</div>
+									</li>
+								))}
+							</ul>
+						</section>
+					)
+				}
 				<div class="prose stack product-description" set:html={product.descriptionHtml} />
 			</div>
 		</div>
@@ -181,8 +225,10 @@ const image = images[0];
 		RECIPIENT_NAME_KEY,
 		createCheckout,
 		formatMoney,
+		imageUrl,
 		type Variant,
 	} from '../../../lib/shopify';
+	import { addCartItem, getCart } from '../../../lib/cart';
 
 	document.querySelectorAll<HTMLParagraphElement>('.product-description p').forEach((paragraph) => {
 		if (
@@ -247,13 +293,52 @@ const image = images[0];
 	const quantity = form.querySelector<HTMLInputElement>('[name=quantity]')!;
 	const price = form.querySelector<HTMLElement>('[data-price]')!;
 	const status = form.querySelector<HTMLElement>('[data-status]')!;
-	const submitButton = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+	const purchaseButtons = form.querySelectorAll<HTMLButtonElement>('[data-purchase-button]');
+	const cartAddButton = form.querySelector<HTMLButtonElement>('[data-cart-add]')!;
+	const bundleContents = document.querySelector<HTMLElement>('[data-bundle-contents]');
+	const bundleItems = bundleContents?.querySelector<HTMLUListElement>('[data-bundle-items]');
 	let generation = 0;
 
 	const selected = () =>
 		variants.find((variant) => variant.id === variantInput.value) ?? variants[0];
 
+	function renderBundleContents() {
+		if (!bundleContents || !bundleItems) return;
+		const components = selected().components.nodes;
+		bundleContents.hidden = components.length === 0;
+		bundleItems.replaceChildren(
+			...components.map((component) => {
+				const item = document.createElement('li');
+				const image = component.productVariant.product.featuredImage;
+				if (image) {
+					const img = document.createElement('img');
+					img.src = imageUrl(image.url, 160);
+					img.alt = image.altText ?? component.productVariant.product.title;
+					img.width = 160;
+					img.height = 160;
+					img.loading = 'lazy';
+					item.append(img);
+				}
+				const details = document.createElement('div');
+				const title = document.createElement('strong');
+				title.textContent = component.productVariant.product.title;
+				details.append(title);
+				if (component.productVariant.title !== 'Default Title') {
+					const variantTitle = document.createElement('p');
+					variantTitle.textContent = component.productVariant.title;
+					details.append(variantTitle);
+				}
+				const quantity = document.createElement('p');
+				quantity.textContent = `Quantity: ${component.quantity}`;
+				details.append(quantity);
+				item.append(details);
+				return item;
+			}),
+		);
+	}
+
 	function renderVariant() {
+		renderBundleContents();
 		const plans = selected().sellingPlanAllocations.nodes;
 		const recurringPlans = plans.filter((plan) => plan.sellingPlan.recurringDeliveries);
 		const otherPlans = plans.filter((plan) => !plan.sellingPlan.recurringDeliveries);
@@ -294,7 +379,9 @@ const image = images[0];
 			planInput.options.length === 0 ||
 			!variant.availableForSale ||
 			!Array.from(purchaseSections).some((section) => section.open);
-		submitButton.disabled = unavailable;
+		purchaseButtons.forEach((button) => {
+			button.disabled = unavailable;
+		});
 		status.textContent = unavailable ? 'No purchase option is available for this selection.' : '';
 		renderPrice();
 	}
@@ -313,29 +400,77 @@ const image = images[0];
 	planInput.addEventListener('change', renderPrice);
 	renderVariant();
 
-	form.addEventListener('submit', async (event) => {
-		event.preventDefault();
-		submitButton.disabled = true;
-		status.textContent = 'Taking you to checkout…';
-		const requestGeneration = generation;
+	function selectedPurchaseLine() {
+		const variant = selected();
+		const plan = variant.sellingPlanAllocations.nodes.find(
+			(allocation) => allocation.sellingPlan.id === planInput.value,
+		);
 		const attributes = giftSection.open
 			? [
 					{ key: RECIPIENT_NAME_KEY, value: recipient.value.replace(/,/g, ' ').trim() },
 					{ key: RECIPIENT_EMAIL_KEY, value: recipientEmail.value.replace(/,/g, '').trim() },
 				]
 			: [];
+		const line = {
+			merchandiseId: variant.id,
+			quantity: Number(quantity.value),
+			...(planInput.value ? { sellingPlanId: planInput.value } : {}),
+			...(attributes.length ? { attributes } : {}),
+		};
+		return { variant, plan, line };
+	}
+
+	cartAddButton.addEventListener('click', () => {
+		if (!form.reportValidity()) return;
+		purchaseButtons.forEach((button) => {
+			button.disabled = true;
+		});
+
 		try {
-			const checkoutUrl = await createCheckout({
-				merchandiseId: selected().id,
-				quantity: Number(quantity.value) || 1,
-				...(planInput.value ? { sellingPlanId: planInput.value } : {}),
-				...(attributes.length ? { attributes } : {}),
+			const { variant, plan, line } = selectedPurchaseLine();
+			addCartItem({
+				...line,
+				productHandle: window.location.pathname.split('/').pop() ?? '',
+				productTitle: document.querySelector('h1')?.textContent?.trim() ?? '',
+				productImage: form.dataset.productImage ?? '',
+				variantTitle: variant.title,
+				...(plan ? { sellingPlanName: plan.sellingPlan.name } : {}),
+				recurring: plan?.sellingPlan.recurringDeliveries ?? false,
+				unitPrice: plan?.priceAdjustments[0]?.price ?? variant.price,
 			});
+			const count = getCart().reduce((total, item) => total + item.quantity, 0);
+			status.textContent = `Added to cart. Your cart has ${count} ${count === 1 ? 'item' : 'items'}.`;
+		} catch (error) {
+			status.textContent =
+				error instanceof Error
+					? `Sorry, we could not add this to your cart: ${error.message}`
+					: 'Sorry, we could not add this to your cart. Please try again.';
+		}
+		purchaseButtons.forEach((button) => {
+			button.disabled = false;
+		});
+	});
+
+	form.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		purchaseButtons.forEach((button) => {
+			button.disabled = true;
+		});
+
+		const requestGeneration = generation;
+		try {
+			const { line } = selectedPurchaseLine();
+			const checkoutUrl = await createCheckout([line]);
 			if (generation === requestGeneration) window.location.href = checkoutUrl;
-		} catch {
+		} catch (error) {
 			if (generation === requestGeneration) {
-				status.textContent = 'Sorry, we could not start checkout. Please try again.';
-				submitButton.disabled = false;
+				status.textContent =
+					error instanceof Error
+						? `Sorry, we could not start checkout: ${error.message}`
+						: 'Sorry, we could not complete that action. Please try again.';
+				purchaseButtons.forEach((button) => {
+					button.disabled = false;
+				});
 			}
 		}
 	});
@@ -363,6 +498,41 @@ const image = images[0];
 		gap: var(--space-l);
 		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
 		align-items: start;
+	}
+
+	.bundle-contents {
+		padding: var(--space-m);
+		background: var(--white);
+	}
+
+	.bundle-contents h2 {
+		font-size: var(--font-m);
+		margin-block-end: var(--space-s);
+	}
+
+	.bundle-items {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+		gap: var(--space-s);
+	}
+
+	:global(.bundle-items li) {
+		display: grid;
+		grid-template-columns: 5rem minmax(0, 1fr);
+		align-items: center;
+		gap: var(--space-s);
+	}
+
+	:global(.bundle-items img) {
+		width: 5rem;
+		aspect-ratio: 1;
+		object-fit: cover;
+		border-radius: var(--radius-s);
+	}
+
+	:global(.bundle-items p) {
+		margin-block-start: var(--space-3xs);
+		font-size: var(--font-xs);
 	}
 
 	@media screen and (max-width: 740px) {
@@ -489,6 +659,12 @@ const image = images[0];
 
 	.purchase-options {
 		background: var(--white);
+	}
+
+	.purchase-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-xs);
 	}
 
 	.purchase-options h2 {

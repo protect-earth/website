@@ -1,5 +1,6 @@
 ---
 import Menu from '../assets/icons/menu.svg';
+import CartLink from './CartLink.astro';
 const { pathname } = Astro.url;
 const paths = pathname.split('/').filter(Boolean);
 
@@ -76,10 +77,7 @@ const [topLevel, secondLevel, thirdLevel] = paths;
 					</a>
 				</li>
 				<li>
-					<a
-						href="/act-now/sponsor"
-						aria-current={secondLevel === 'sponsor' ? 'page' : undefined}
-					>
+					<a href="/act-now/sponsor" aria-current={secondLevel === 'sponsor' ? 'page' : undefined}>
 						Sponsor Rewilding
 					</a>
 				</li>
@@ -125,6 +123,7 @@ const [topLevel, secondLevel, thirdLevel] = paths;
 		<li>
 			<a href="/contact" aria-current={topLevel === 'contact' ? 'page' : undefined}> Contact </a>
 		</li>
+		<CartLink />
 	</ul>
 </nav>
 

@@ -16,7 +16,7 @@ const server = await createServer({
 	server: { middlewareMode: true },
 	appType: 'custom',
 });
-const { getCollections, getProduct, getProducts } =
+const { createCheckout, getCollections, getProduct, getProducts } =
 	await server.ssrLoadModule('/src/lib/shopify.ts');
 const originalFetch = globalThis.fetch;
 after(async () => {
@@ -110,4 +110,36 @@ test('fetches all pages of product images', async () => {
 		['first.jpg', 'second.jpg'],
 	);
 	assert.deepEqual(requests, [{ handle: 'nature' }, { handle: 'nature', cursor: 'next' }]);
+});
+
+test('creates a checkout with multiple product lines', async () => {
+	const lines = [
+		{ merchandiseId: 'gid://shopify/ProductVariant/1', quantity: 2 },
+		{
+			merchandiseId: 'gid://shopify/ProductVariant/2',
+			quantity: 1,
+			sellingPlanId: 'gid://shopify/SellingPlan/3',
+			attributes: [{ key: 'Names', value: 'Alex' }],
+		},
+	];
+	let checkoutLines;
+	globalThis.fetch = async (_url, options) => {
+		const { variables } = JSON.parse(options.body);
+		checkoutLines = variables.lines;
+		return new Response(
+			JSON.stringify({
+				data: {
+					cartCreate: { cart: { checkoutUrl: 'https://shopify.test/checkout' }, userErrors: [] },
+				},
+			}),
+			{ status: 200 },
+		);
+	};
+
+	assert.equal(await createCheckout(lines), 'https://shopify.test/checkout');
+	assert.deepEqual(checkoutLines, lines);
+});
+
+test('does not create an empty checkout', async () => {
+	await assert.rejects(createCheckout([]), /no items/);
 });

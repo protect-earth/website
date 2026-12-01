@@ -1,0 +1,602 @@
+---
+import Seedling from '../assets/icons/seedling.svg';
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout
+	title="Your cart"
+	breadcrumb="Cart"
+	description="Review your sponsorships before continuing to checkout."
+>
+	<section class="page-sections wrap cart-page">
+		<header class="cart-heading">
+			<div>
+				<p class="cart-eyebrow">SHOPPING CART</p>
+				<h1>Your cart <span data-item-count></span></h1>
+				<p>Review your sponsorships before you continue to checkout.</p>
+			</div>
+			<a class="continue-link" href="/act-now/sponsor">&larr; Continue shopping</a>
+		</header>
+
+		<p class="cart-status" data-cart-status role="status" aria-live="polite">Loading your cart…</p>
+
+		<section class="cart-empty" data-cart-empty hidden>
+			<div class="empty-mark" aria-hidden="true">
+				<Seedling width={28} height={28} />
+			</div>
+			<h2>Your cart is waiting to make a difference</h2>
+			<p>Choose a tree or habitat project to get started.</p>
+			<a class="button" href="/act-now/sponsor">Explore sponsorships</a>
+		</section>
+
+		<div class="cart-layout" data-cart-layout hidden>
+			<section class="cart-items-panel" aria-labelledby="cart-items-heading">
+				<div class="cart-panel-heading">
+					<h2 id="cart-items-heading">Your items</h2>
+					<span data-list-count></span>
+				</div>
+				<ul class="cart-items" data-cart-items></ul>
+			</section>
+
+			<aside class="cart-summary" aria-labelledby="cart-summary-heading">
+				<h2 id="cart-summary-heading">Order summary</h2>
+				<div class="summary-totals" data-cart-totals></div>
+				<p class="summary-note">One-time and monthly sponsorships are shown separately.</p>
+				<button class="button checkout-button" type="button" data-checkout>
+					Continue to checkout
+				</button>
+				<p class="secure-note">Secure checkout handled by Shopify.</p>
+			</aside>
+		</div>
+	</section>
+</Layout>
+
+<script>
+	import {
+		CART_CHANGED_EVENT,
+		CART_STORAGE_KEY,
+		getCart,
+		getCartItemKey,
+		removeCartItem,
+		updateCartItemQuantity,
+		type CartItem,
+	} from '../lib/cart';
+	import {
+		createCheckout,
+		formatMoney,
+		RECIPIENT_EMAIL_KEY,
+		RECIPIENT_NAME_KEY,
+	} from '../lib/shopify';
+
+	const list = document.querySelector<HTMLUListElement>('[data-cart-items]')!;
+	const status = document.querySelector<HTMLParagraphElement>('[data-cart-status]')!;
+	const layout = document.querySelector<HTMLElement>('[data-cart-layout]')!;
+	const emptyState = document.querySelector<HTMLElement>('[data-cart-empty]')!;
+	const count = document.querySelector<HTMLElement>('[data-item-count]')!;
+	const listCount = document.querySelector<HTMLElement>('[data-list-count]')!;
+	const totals = document.querySelector<HTMLElement>('[data-cart-totals]')!;
+	const checkoutButton = document.querySelector<HTMLButtonElement>('[data-checkout]')!;
+	const sponsorUrl = '/act-now/sponsor';
+
+	function addText(
+		parent: HTMLElement,
+		tag: keyof HTMLElementTagNameMap,
+		text: string,
+	): HTMLElement {
+		const element = document.createElement(tag);
+		element.textContent = text;
+		parent.append(element);
+		return element;
+	}
+
+	function updateQuantity(item: CartItem, quantity: number) {
+		try {
+			updateCartItemQuantity(getCartItemKey(item), quantity);
+			status.textContent = 'Cart updated.';
+		} catch (error) {
+			status.textContent = error instanceof Error ? error.message : 'Could not update this item.';
+		}
+	}
+
+	function renderItem(item: CartItem): HTMLLIElement {
+		const row = document.createElement('li');
+		row.className = 'cart-item';
+
+		const imageFrame = document.createElement('div');
+		imageFrame.className = 'cart-item-image';
+		if (item.productImage) {
+			const image = document.createElement('img');
+			image.src = item.productImage;
+			image.alt = item.productTitle;
+			image.width = 120;
+			image.height = 120;
+			image.loading = 'lazy';
+			imageFrame.append(image);
+		} else {
+			imageFrame.setAttribute('aria-hidden', 'true');
+		}
+
+		const details = document.createElement('div');
+		details.className = 'cart-item-details';
+		const title = document.createElement('a');
+		title.href = `${sponsorUrl}/${encodeURIComponent(item.productHandle)}`;
+		title.textContent = item.productTitle;
+		details.append(title);
+		if (item.variantTitle && item.variantTitle !== 'Default Title') {
+			addText(details, 'p', item.variantTitle);
+		}
+		if (item.sellingPlanName) addText(details, 'p', item.sellingPlanName);
+
+		const recipientName = item.attributes?.find(
+			(attribute) => attribute.key === RECIPIENT_NAME_KEY,
+		)?.value;
+		const recipientEmail = item.attributes?.find(
+			(attribute) => attribute.key === RECIPIENT_EMAIL_KEY,
+		)?.value;
+		if (recipientName || recipientEmail) {
+			addText(
+				details,
+				'p',
+				`Gift for ${recipientName || 'recipient'}${recipientEmail ? ` (${recipientEmail})` : ''}`,
+			);
+		}
+
+		const lineTotal = Number(item.unitPrice.amount) * item.quantity;
+		const linePrice = document.createElement('p');
+		linePrice.className = 'cart-line-price';
+		linePrice.textContent = `${formatMoney({
+			...item.unitPrice,
+			amount: String(lineTotal),
+		})}${item.recurring ? ' / month' : ''}`;
+
+		const controls = document.createElement('div');
+		controls.className = 'cart-item-controls';
+		const stepper = document.createElement('div');
+		stepper.className = 'quantity-stepper';
+		const decrease = document.createElement('button');
+		decrease.type = 'button';
+		decrease.textContent = '−';
+		decrease.disabled = item.quantity <= 1;
+		decrease.setAttribute('aria-label', `Decrease quantity of ${item.productTitle}`);
+		decrease.addEventListener('click', () => updateQuantity(item, item.quantity - 1));
+
+		const quantityInput = document.createElement('input');
+		quantityInput.type = 'number';
+		quantityInput.min = '1';
+		quantityInput.max = '999';
+		quantityInput.step = '1';
+		quantityInput.value = String(item.quantity);
+		quantityInput.required = true;
+		quantityInput.setAttribute('aria-label', `Quantity for ${item.productTitle}`);
+		quantityInput.addEventListener('change', () => {
+			const quantity = Number(quantityInput.value);
+			if (!quantityInput.validity.valid || !Number.isInteger(quantity)) {
+				status.textContent = 'Enter a whole-number quantity between 1 and 999.';
+				quantityInput.value = String(item.quantity);
+				return;
+			}
+			updateQuantity(item, quantity);
+		});
+
+		const increase = document.createElement('button');
+		increase.type = 'button';
+		increase.textContent = '+';
+		increase.disabled = item.quantity >= 999;
+		increase.setAttribute('aria-label', `Increase quantity of ${item.productTitle}`);
+		increase.addEventListener('click', () => updateQuantity(item, item.quantity + 1));
+		stepper.append(decrease, quantityInput, increase);
+
+		const removeButton = document.createElement('button');
+		removeButton.type = 'button';
+		removeButton.className = 'remove-button';
+		removeButton.textContent = 'Remove';
+		removeButton.setAttribute('aria-label', `Remove ${item.productTitle} from cart`);
+		removeButton.addEventListener('click', () => {
+			try {
+				removeCartItem(getCartItemKey(item));
+			} catch (error) {
+				status.textContent = error instanceof Error ? error.message : 'Could not remove this item.';
+			}
+		});
+		controls.append(stepper, removeButton);
+		row.append(imageFrame, details, linePrice, controls);
+		return row;
+	}
+
+	function render(): void {
+		try {
+			const items = getCart();
+			const itemCount = items.reduce((total, item) => total + item.quantity, 0);
+			count.textContent = itemCount > 0 ? `(${itemCount})` : '';
+			listCount.textContent = `${itemCount} ${itemCount === 1 ? 'item' : 'items'}`;
+			list.replaceChildren(...items.map(renderItem));
+			layout.hidden = items.length === 0;
+			emptyState.hidden = items.length !== 0;
+			checkoutButton.disabled = items.length === 0;
+			status.textContent = '';
+			if (items.length === 0) return;
+
+			const groups = new Map<
+				string,
+				{ amount: number; currencyCode: string; recurring: boolean }
+			>();
+			items.forEach((item) => {
+				const key = `${item.unitPrice.currencyCode}:${item.recurring}`;
+				const group = groups.get(key) ?? {
+					amount: 0,
+					currencyCode: item.unitPrice.currencyCode,
+					recurring: item.recurring,
+				};
+				group.amount += Number(item.unitPrice.amount) * item.quantity;
+				groups.set(key, group);
+			});
+			totals.replaceChildren(
+				...Array.from(groups.values()).map((group) => {
+					const row = document.createElement('div');
+					row.className = 'summary-total';
+					addText(row, 'span', group.recurring ? 'Monthly sponsorships' : 'One-time sponsorships');
+					const amount = document.createElement('strong');
+					amount.textContent = `${formatMoney({
+						amount: String(group.amount),
+						currencyCode: group.currencyCode,
+					})}${group.recurring ? ' / month' : ''}`;
+					row.append(amount);
+					return row;
+				}),
+			);
+		} catch (error) {
+			list.replaceChildren();
+			layout.hidden = true;
+			emptyState.hidden = true;
+			checkoutButton.disabled = true;
+			status.textContent =
+				error instanceof Error
+					? `We couldn't load your cart: ${error.message}`
+					: 'We could not load your cart. Please refresh the page.';
+		}
+	}
+
+	checkoutButton.addEventListener('click', async () => {
+		checkoutButton.disabled = true;
+		status.textContent = 'Taking you to checkout…';
+		try {
+			const items = getCart();
+			const checkoutUrl = await createCheckout(
+				items.map(({ merchandiseId, quantity, sellingPlanId, attributes }) => ({
+					merchandiseId,
+					quantity,
+					...(sellingPlanId ? { sellingPlanId } : {}),
+					...(attributes?.length ? { attributes } : {}),
+				})),
+			);
+			window.location.href = checkoutUrl;
+		} catch (error) {
+			status.textContent =
+				error instanceof Error
+					? `Sorry, we could not start checkout: ${error.message}`
+					: 'Sorry, we could not start checkout. Please try again.';
+			checkoutButton.disabled = false;
+		}
+	});
+
+	render();
+	window.addEventListener(CART_CHANGED_EVENT, render);
+	window.addEventListener('storage', (event) => {
+		if (event.key === CART_STORAGE_KEY) render();
+	});
+</script>
+
+<style>
+	.cart-page {
+		display: grid;
+		gap: var(--space-l);
+	}
+
+	.cart-heading {
+		display: flex;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--space-m);
+		padding-block-end: var(--space-m);
+		border-block-end: 1px solid var(--border-color);
+	}
+
+	.cart-eyebrow {
+		margin-block-end: var(--space-2xs);
+		color: var(--green-dark);
+		font-size: var(--font-xs);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+	}
+
+	.cart-heading h1 {
+		margin-block-end: var(--space-2xs);
+		font-size: var(--font-xl);
+	}
+
+	.cart-heading h1 span {
+		color: var(--grey-mid);
+		font-size: var(--font-m);
+		font-weight: 500;
+	}
+
+	.cart-heading p:last-child {
+		margin: 0;
+	}
+
+	.continue-link {
+		flex: none;
+		color: var(--prose-link);
+		font-weight: 600;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.2em;
+	}
+
+	.cart-status:empty {
+		display: none;
+	}
+
+	.cart-layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1.7fr) minmax(17rem, 0.8fr);
+		align-items: start;
+		gap: var(--space-l);
+	}
+
+	.cart-items-panel,
+	.cart-summary,
+	.cart-empty {
+		padding: var(--space-m-l);
+		border-radius: var(--radius-m);
+		background: var(--white);
+		box-shadow: var(--shadow);
+	}
+
+	.cart-panel-heading {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--space-s);
+		padding-block-end: var(--space-s);
+		border-block-end: 1px solid var(--border-color);
+	}
+
+	.cart-panel-heading h2,
+	.cart-summary h2,
+	.cart-empty h2 {
+		margin: 0;
+		font-size: var(--font-m);
+	}
+
+	.cart-panel-heading span {
+		color: var(--grey-mid);
+		font-size: var(--font-xs);
+	}
+
+	.cart-items {
+		display: grid;
+	}
+
+	:global(.cart-item) {
+		display: grid;
+		grid-template-columns: 6rem minmax(0, 1fr) auto;
+		gap: var(--space-s) var(--space-m);
+		padding-block: var(--space-m);
+		border-block-end: 1px solid var(--border-color);
+	}
+
+	:global(.cart-item:last-child) {
+		padding-block-end: 0;
+		border-block-end: 0;
+	}
+
+	:global(.cart-item-image) {
+		grid-row: span 2;
+		width: 6rem;
+		aspect-ratio: 1;
+		overflow: hidden;
+		border-radius: var(--radius-s);
+		background: var(--grey-light);
+	}
+
+	:global(.cart-item-image img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	:global(.cart-item-details) {
+		display: grid;
+		align-content: start;
+		gap: var(--space-3xs);
+	}
+
+	:global(.cart-item-details a) {
+		color: inherit;
+		font-size: var(--font-s);
+		font-weight: 700;
+		text-decoration: none;
+	}
+
+	:global(.cart-item-details a:hover) {
+		color: var(--prose-link);
+		text-decoration: underline;
+	}
+
+	:global(.cart-item-details p) {
+		margin: 0;
+		color: var(--grey-mid);
+		font-size: var(--font-xs);
+	}
+
+	:global(.cart-line-price) {
+		margin: 0;
+		font-size: var(--font-s);
+		font-weight: 700;
+		text-align: end;
+		white-space: nowrap;
+	}
+
+	:global(.cart-item-controls) {
+		grid-column: 2 / -1;
+		display: flex;
+		align-items: center;
+		gap: var(--space-m);
+	}
+
+	:global(.quantity-stepper) {
+		display: inline-flex;
+		align-items: center;
+		border: 1px solid var(--border-color);
+		border-radius: var(--radius-s);
+	}
+
+	:global(.quantity-stepper button) {
+		width: 2.25rem;
+		height: 2.25rem;
+		color: var(--body-text);
+		font-size: var(--font-m);
+		text-align: center;
+	}
+
+	:global(.quantity-stepper button:disabled) {
+		color: var(--grey-dark);
+		cursor: not-allowed;
+		opacity: 0.5;
+	}
+
+	:global(.quantity-stepper input[type='number']) {
+		width: 2.5rem;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		text-align: center;
+		-moz-appearance: textfield;
+	}
+
+	:global(.quantity-stepper input::-webkit-inner-spin-button),
+	:global(.quantity-stepper input::-webkit-outer-spin-button) {
+		margin: 0;
+		-webkit-appearance: none;
+	}
+
+	:global(.remove-button) {
+		color: var(--grey-mid);
+		font-size: var(--font-xs);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	:global(.remove-button:hover) {
+		color: var(--prose-link);
+	}
+
+	.cart-summary {
+		position: sticky;
+		top: var(--space-m);
+		display: grid;
+		gap: var(--space-s);
+	}
+
+	.summary-totals {
+		display: grid;
+		gap: var(--space-s);
+		padding-block: var(--space-s);
+		border-block: 1px solid var(--border-color);
+	}
+
+	:global(.summary-total) {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-s);
+		font-size: var(--font-xs);
+	}
+
+	:global(.summary-total strong) {
+		text-align: end;
+		white-space: nowrap;
+	}
+
+	.summary-note,
+	.secure-note {
+		margin: 0;
+		color: var(--grey-mid);
+		font-size: var(--font-xs);
+	}
+
+	.checkout-button {
+		width: 100%;
+		box-sizing: border-box;
+		min-width: 0;
+		white-space: normal;
+		line-height: 1.2;
+	}
+
+	.secure-note {
+		text-align: center;
+	}
+
+	.cart-empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-s);
+		padding-block: var(--space-xl);
+		text-align: center;
+	}
+
+	.cart-empty p {
+		margin: 0;
+	}
+
+	.empty-mark {
+		display: grid;
+		width: 3rem;
+		aspect-ratio: 1;
+		place-items: center;
+		border-radius: 50%;
+		background: var(--grey-light);
+		color: var(--green-dark);
+		font-size: var(--font-l);
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+
+	@media screen and (max-width: 740px) {
+		.cart-heading {
+			align-items: start;
+			flex-direction: column;
+		}
+
+		.cart-layout {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.cart-summary {
+			position: static;
+		}
+	}
+
+	@media screen and (max-width: 480px) {
+		:global(.cart-item) {
+			grid-template-columns: 4.5rem minmax(0, 1fr);
+			gap: var(--space-s);
+		}
+
+		:global(.cart-item-image) {
+			grid-row: span 3;
+			width: 4.5rem;
+		}
+
+		:global(.cart-line-price) {
+			grid-column: 2;
+			justify-self: start;
+			text-align: start;
+		}
+
+		:global(.cart-item-controls) {
+			grid-column: 2;
+		}
+	}
+</style>
