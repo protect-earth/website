@@ -1,0 +1,40 @@
+---
+const { pathname } = Astro.url;
+---
+
+<li>
+	<a href="/cart" data-cart-link aria-current={pathname === '/cart' ? 'page' : undefined}>
+		Cart <span data-cart-count hidden></span>
+	</a>
+</li>
+
+<script>
+	import { CART_CHANGED_EVENT, CART_STORAGE_KEY, getCart } from '../lib/cart';
+
+	const cartLink = document.querySelector<HTMLAnchorElement>('[data-cart-link]');
+	const cartCount = cartLink?.querySelector<HTMLElement>('[data-cart-count]');
+
+	const updateCartCount = () => {
+		if (!cartLink || !cartCount) return;
+		try {
+			const count = getCart().reduce((total, item) => total + item.quantity, 0);
+			cartCount.hidden = count === 0;
+			cartCount.textContent = count > 0 ? `(${count})` : '';
+			cartLink.setAttribute(
+				'aria-label',
+				count > 0 ? `Cart, ${count} ${count === 1 ? 'item' : 'items'}` : 'Cart',
+			);
+		} catch (error) {
+			cartCount.hidden = false;
+			cartCount.textContent = '(unavailable)';
+			cartLink.setAttribute('aria-label', 'Cart unavailable');
+			console.error('Unable to read the shopping cart', error);
+		}
+	};
+
+	updateCartCount();
+	window.addEventListener(CART_CHANGED_EVENT, updateCartCount);
+	window.addEventListener('storage', (event) => {
+		if (event.key === CART_STORAGE_KEY) updateCartCount();
+	});
+</script>
