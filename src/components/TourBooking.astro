@@ -1,5 +1,11 @@
 ---
-import { formatMoney, imageUrl, type Product } from '../lib/shopify';
+import {
+	formatMoney,
+	hasTourDates,
+	imageUrl,
+	tourVariantOptions,
+	type Product,
+} from '../lib/shopify';
 
 interface Props {
 	product: Product;
@@ -8,10 +14,124 @@ interface Props {
 const { product } = Astro.props;
 const variants = product.variants.nodes;
 const isGift = product.isGiftCard;
+const hasDates = isGift || hasTourDates(variants);
+const allowPurchase = isGift || import.meta.env.FEATURE_ALLOW_TOUR_PURCHASE === 'true';
+const tourVariants = isGift
+	? []
+	: variants.flatMap((variant) => {
+			const options = tourVariantOptions(variant);
+			return options ? [{ variant, ...options }] : [];
+		});
+const dates = [...new Set(tourVariants.map(({ date }) => date))];
+const ticketTypes = [...new Set(tourVariants.map(({ ticketType }) => ticketType))];
 ---
 
 {
-	variants.length > 0 ? (
+	allowPurchase && hasDates && variants.length > 0 && !isGift && !product.requiresSellingPlan ? (
+		<form
+			class="tour-booking squircle stack"
+			data-tour-tickets
+			data-handle={product.handle}
+			data-title={product.title}
+			data-image={product.featuredImage ? imageUrl(product.featuredImage.url, 600) : ''}
+			data-variants={JSON.stringify(variants)}
+		>
+			<h2>Book your place</h2>
+			<label>
+				Choose a date
+				<select name="date" required>
+					<option value="" selected disabled>
+						Choose a date
+					</option>
+					{dates.map((date) => (
+						<option
+							value={date}
+							disabled={
+								!tourVariants.some((entry) => entry.date === date && entry.variant.availableForSale)
+							}
+						>
+							{date}
+						</option>
+					))}
+				</select>
+			</label>
+			<fieldset class="ticket-group" data-ticket-placeholder disabled>
+				<legend>Choose your tickets</legend>
+				{ticketTypes.map((ticketType) => (
+					<div class="ticket-row">
+						<span>{ticketType}</span>
+						<div class="ticket-counter">
+							<button type="button" aria-label={`Remove one ${ticketType} ticket`}>
+								−
+							</button>
+							<input type="number" value="0" aria-label={`${ticketType} tickets`} />
+							<button type="button" aria-label={`Add one ${ticketType} ticket`}>
+								+
+							</button>
+						</div>
+					</div>
+				))}
+				<p>Choose a date to select tickets.</p>
+			</fieldset>
+			{dates.map((date) => (
+				<fieldset class="ticket-group" data-ticket-group data-date={date} hidden disabled>
+					<legend>Choose your tickets</legend>
+					{tourVariants
+						.filter((entry) => entry.date === date)
+						.map(({ variant, ticketType }) => (
+							<div class="ticket-row">
+								<label for={`ticket-${variant.id}`}>
+									{ticketType} — {formatMoney(variant.price)}
+									{!variant.availableForSale && ' (sold out)'}
+								</label>
+								<div class="ticket-counter">
+									<button
+										type="button"
+										data-ticket-minus
+										aria-label={`Remove one ${ticketType} ticket`}
+										disabled={!variant.availableForSale}
+									>
+										−
+									</button>
+									<input
+										id={`ticket-${variant.id}`}
+										type="number"
+										min="0"
+										max="999"
+										value="0"
+										data-ticket-variant={variant.id}
+										aria-label={`${ticketType} tickets`}
+										disabled={!variant.availableForSale}
+										required
+									/>
+									<button
+										type="button"
+										data-ticket-plus
+										aria-label={`Add one ${ticketType} ticket`}
+										disabled={!variant.availableForSale}
+									>
+										+
+									</button>
+								</div>
+							</div>
+						))}
+				</fieldset>
+			))}
+			<div class="tour-actions">
+				<button type="button" class="button" data-cart-add data-purchase-button disabled>
+					Add to cart
+				</button>
+				<button type="submit" class="button-ghost" data-purchase-button disabled>
+					Book now
+				</button>
+			</div>
+			<div class="gift-option">
+				<p>Looking for a gift?</p>
+				<a href="/tours/gifts">Explore tour gift vouchers →</a>
+			</div>
+			<p data-status role="status" />
+		</form>
+	) : allowPurchase && isGift && variants.length > 0 ? (
 		<form
 			class="tour-booking squircle stack"
 			data-tour-booking
@@ -21,15 +141,14 @@ const isGift = product.isGiftCard;
 			data-variants={JSON.stringify(variants)}
 			data-requires-plan={String(product.requiresSellingPlan)}
 		>
-			<h2>{isGift ? 'Buy a voucher' : 'Book your place'}</h2>
-			{variants.length > 1 || !isGift ? (
+			<h2>Buy a voucher</h2>
+			{variants.length > 1 ? (
 				<label>
-					{isGift ? 'Amount' : 'Ticket type'}
+					Amount
 					<select name="variant">
 						{variants.map((variant) => (
 							<option value={variant.id} disabled={!variant.availableForSale}>
 								{variant.title === 'Default Title' ? 'Standard ticket' : variant.title}
-								{!isGift && ` — ${formatMoney(variant.price)}`}
 							</option>
 						))}
 					</select>
@@ -40,13 +159,11 @@ const isGift = product.isGiftCard;
 			<label data-plan-row hidden>
 				Purchase option <select name="plan" />
 			</label>
-			{isGift && (
-				<p class="price" data-price aria-live="polite">
-					{formatMoney(product.priceRange.minVariantPrice)}
-				</p>
-			)}
+			<p class="price" data-price aria-live="polite">
+				{formatMoney(product.priceRange.minVariantPrice)}
+			</p>
 			<label>
-				{isGift ? 'Number of vouchers' : 'Number of tickets'}
+				Number of vouchers
 				<input type="number" name="quantity" min="1" max="999" value="1" required />
 			</label>
 			<div class="tour-actions">
@@ -54,20 +171,18 @@ const isGift = product.isGiftCard;
 					Add to cart
 				</button>
 				<button type="submit" class="button-ghost" data-purchase-button>
-					{isGift ? 'Buy now' : 'Book now'}
+					Buy now
 				</button>
 			</div>
-			{!isGift && (
-				<div class="gift-option">
-					<p>Looking for a gift?</p>
-					<a href="/tours/gifts">Explore tour gift vouchers →</a>
-				</div>
-			)}
 			<p data-status role="status" />
 		</form>
 	) : (
 		<div class="tour-booking squircle stack">
-			<p>No tours are available right now. Please check back soon and we'll have more dates up.</p>
+			<p>
+				{isGift
+					? 'No vouchers are available right now. Please check back soon.'
+					: "No tours are available right now. Please check back soon and we'll have more dates up."}
+			</p>
 			{!isGift && (
 				<div class="gift-option">
 					<p>Looking for a gift?</p>
@@ -79,8 +194,128 @@ const isGift = product.isGiftCard;
 }
 
 <script>
-	import { addCartItem, getCart } from '../lib/cart';
+	import { addCartItem, addCartItems, getCart } from '../lib/cart';
 	import { createCheckout, formatMoney, type Variant } from '../lib/shopify';
+
+	document.querySelectorAll<HTMLFormElement>('[data-tour-tickets]').forEach((form) => {
+		const variants: Variant[] = JSON.parse(form.dataset.variants!);
+		const dateInput = form.querySelector<HTMLSelectElement>('[name=date]')!;
+		const placeholder = form.querySelector<HTMLFieldSetElement>('[data-ticket-placeholder]')!;
+		const groups = form.querySelectorAll<HTMLFieldSetElement>('[data-ticket-group]');
+		const status = form.querySelector<HTMLElement>('[data-status]')!;
+		const buttons = form.querySelectorAll<HTMLButtonElement>('[data-purchase-button]');
+		const cartButton = form.querySelector<HTMLButtonElement>('[data-cart-add]')!;
+
+		function selectedTickets() {
+			const group = Array.from(groups).find((entry) => entry.dataset.date === dateInput.value);
+			if (!group || !dateInput.value) throw new Error('Please choose a date.');
+			const tickets: { variant: Variant; quantity: number }[] = [];
+			group.querySelectorAll<HTMLInputElement>('[data-ticket-variant]').forEach((input) => {
+				if (input.disabled) return;
+				const quantity = input.valueAsNumber;
+				if (!Number.isInteger(quantity) || quantity < 0 || quantity > 999) {
+					throw new Error('Ticket quantities must be whole numbers between 0 and 999.');
+				}
+				if (quantity === 0) return;
+				const variant = variants.find((entry) => entry.id === input.dataset.ticketVariant);
+				if (!variant?.availableForSale) throw new Error('This ticket is not available.');
+				tickets.push({ variant, quantity });
+			});
+			if (tickets.length === 0) throw new Error('Please choose at least one ticket.');
+			return tickets;
+		}
+
+		function updateButtons() {
+			const group = Array.from(groups).find((entry) => entry.dataset.date === dateInput.value);
+			const inputs = group?.querySelectorAll<HTMLInputElement>(
+				'[data-ticket-variant]:not(:disabled)',
+			);
+			const quantities = Array.from(inputs ?? [], (input) => input.valueAsNumber);
+			const valid = quantities.every(
+				(value) => Number.isInteger(value) && value >= 0 && value <= 999,
+			);
+			buttons.forEach(
+				(button) => (button.disabled = !valid || !quantities.some((value) => value > 0)),
+			);
+			status.textContent = valid
+				? ''
+				: 'Ticket quantities must be whole numbers between 0 and 999.';
+		}
+
+		dateInput.addEventListener('change', () => {
+			placeholder.hidden = Boolean(dateInput.value);
+			groups.forEach((group) => {
+				const active = group.dataset.date === dateInput.value;
+				group.hidden = !active;
+				group.disabled = !active;
+				group.querySelectorAll<HTMLInputElement>('[data-ticket-variant]').forEach((input) => {
+					input.value = '0';
+				});
+			});
+			updateButtons();
+		});
+		form.addEventListener('input', updateButtons);
+		form.addEventListener('click', (event) => {
+			if (!(event.target instanceof HTMLButtonElement)) return;
+			const button = event.target;
+			if (!button.matches('[data-ticket-minus], [data-ticket-plus]')) return;
+			const input = button.parentElement?.querySelector<HTMLInputElement>('[data-ticket-variant]');
+			if (!input) return;
+			const quantity = input.valueAsNumber;
+			if (!Number.isInteger(quantity) || quantity < 0 || quantity > 999) {
+				status.textContent = 'Ticket quantities must be whole numbers between 0 and 999.';
+				return;
+			}
+			input.value = String(
+				Math.max(0, Math.min(999, quantity + (button.hasAttribute('data-ticket-plus') ? 1 : -1))),
+			);
+			updateButtons();
+		});
+
+		cartButton.addEventListener('click', () => {
+			if (!form.reportValidity()) return;
+			try {
+				const tickets = selectedTickets();
+				addCartItems(
+					tickets.map(({ variant, quantity }) => ({
+						merchandiseId: variant.id,
+						quantity,
+						productHandle: form.dataset.handle!,
+						productType: 'Event',
+						productTitle: form.dataset.title!,
+						productImage: form.dataset.image,
+						variantTitle: variant.title,
+						recurring: false,
+						unitPrice: variant.price,
+					})),
+				);
+				const count = getCart().reduce((total, item) => total + item.quantity, 0);
+				status.textContent = `Added to cart. Your cart has ${count} ${count === 1 ? 'item' : 'items'}.`;
+			} catch (error) {
+				status.textContent =
+					error instanceof Error
+						? `Sorry, we could not add this to your cart: ${error.message}`
+						: 'Sorry, we could not add this to your cart. Please try again.';
+			}
+		});
+		form.addEventListener('submit', async (event) => {
+			event.preventDefault();
+			buttons.forEach((button) => (button.disabled = true));
+			try {
+				const lines = selectedTickets().map(({ variant, quantity }) => ({
+					merchandiseId: variant.id,
+					quantity,
+				}));
+				window.location.href = await createCheckout(lines);
+			} catch (error) {
+				status.textContent =
+					error instanceof Error
+						? `Sorry, we could not start checkout: ${error.message}`
+						: 'Sorry, we could not start checkout. Please try again.';
+				buttons.forEach((button) => (button.disabled = false));
+			}
+		});
+	});
 
 	document.querySelectorAll<HTMLFormElement>('[data-tour-booking]').forEach((form) => {
 		const variants: Variant[] = JSON.parse(form.dataset.variants!);
@@ -201,6 +436,53 @@ const isGift = product.isGiftCard;
 
 	.tour-booking label[hidden] {
 		display: none;
+	}
+
+	.ticket-group {
+		display: grid;
+		gap: var(--space-xs);
+		border: 0;
+		padding: 0;
+		margin: 0;
+		font-size: inherit;
+	}
+
+	.ticket-group[hidden] {
+		display: none;
+	}
+
+	.ticket-group > .ticket-row {
+		display: flex;
+		flex-flow: row wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-xs);
+	}
+
+	.ticket-counter {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3xs);
+	}
+
+	.ticket-counter button {
+		display: grid;
+		place-items: center;
+		min-width: 2.5rem;
+		min-height: 2.5rem;
+		border: 2px solid var(--border-color);
+		border-radius: var(--radius-m);
+		background: var(--input);
+	}
+
+	.ticket-counter button:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
+	.ticket-counter input {
+		width: 4rem;
+		text-align: center;
 	}
 
 	.price {

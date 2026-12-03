@@ -30,10 +30,38 @@ export type Variant = {
 	id: string;
 	title: string;
 	availableForSale: boolean;
+	selectedOptions: { name: string; value: string }[];
 	price: Money;
 	sellingPlanAllocations: { nodes: SellingPlanAllocation[] };
 	components: { nodes: BundleComponent[] };
 };
+
+export function tourVariantOptions(variant: Variant): { date: string; ticketType: string } | null {
+	if (variant.selectedOptions.length !== 2) return null;
+	const date = variant.selectedOptions.find(
+		(option) => option.name.trim().toLowerCase() === 'date',
+	);
+	const ticketType = variant.selectedOptions.find(
+		(option) => option.name.trim().toLowerCase() === 'ticket type',
+	);
+	if (!date?.value.trim() || !ticketType?.value.trim()) return null;
+	return { date: date.value, ticketType: ticketType.value };
+}
+
+export function hasTourDates(variants: Variant[]): boolean {
+	const selections = new Set<string>();
+	return (
+		variants.length > 0 &&
+		variants.every((variant) => {
+			const options = tourVariantOptions(variant);
+			if (!options) return false;
+			const key = JSON.stringify([options.date, options.ticketType]);
+			if (selections.has(key)) return false;
+			selections.add(key);
+			return true;
+		})
+	);
+}
 
 export type ProductSummary = {
 	handle: string;
@@ -101,19 +129,11 @@ const SUMMARY_FIELDS = `
 	priceRange { minVariantPrice { amount currencyCode } }
 `;
 
-const PRODUCT_FIELDS = `
-	${SUMMARY_FIELDS}
-	descriptionHtml
-	requiresSellingPlan
-	images(first: 100) {
-		nodes { url altText }
-		pageInfo { hasNextPage endCursor }
-	}
-	variants(first: 50) {
-		nodes {
+const VARIANT_FIELDS = `
 			id
 			title
 			availableForSale
+			selectedOptions { name value }
 			price { amount currencyCode }
 			sellingPlanAllocations(first: 50) {
 				nodes {
@@ -134,7 +154,19 @@ const PRODUCT_FIELDS = `
 					}
 				}
 			}
-		}
+`;
+
+const PRODUCT_FIELDS = `
+	${SUMMARY_FIELDS}
+	descriptionHtml
+	requiresSellingPlan
+	images(first: 100) {
+		nodes { url altText }
+		pageInfo { hasNextPage endCursor }
+	}
+	variants(first: 100) {
+		nodes { ${VARIANT_FIELDS} }
+		pageInfo { hasNextPage endCursor }
 	}
 `;
 
@@ -240,7 +272,12 @@ export async function getCollections(): Promise<Collection[]> {
 
 export async function getProduct(handle: string): Promise<Product | null> {
 	const data = await storefront<{
-		product: (Omit<Product, 'images'> & { images: Connection<Image> }) | null;
+		product:
+			| (Omit<Product, 'images' | 'variants'> & {
+					images: Connection<Image>;
+					variants: Connection<Variant>;
+			  })
+			| null;
 	}>(`query($handle: String!) { product(handle: $handle) { ${PRODUCT_FIELDS} } }`, { handle });
 	if (!data.product) return null;
 
@@ -261,6 +298,24 @@ export async function getProduct(handle: string): Promise<Product | null> {
 		if (!next.product) throw new Error(`Shopify product ${handle} not found`);
 		product.images.nodes.push(...next.product.images.nodes);
 		({ hasNextPage, endCursor: cursor } = next.product.images.pageInfo);
+	}
+
+	({ hasNextPage, endCursor: cursor } = product.variants.pageInfo);
+	while (hasNextPage) {
+		const next: { product: { variants: Connection<Variant> } | null } = await storefront(
+			`query($handle: String!, $cursor: String) {
+				product(handle: $handle) {
+					variants(first: 100, after: $cursor) {
+						nodes { ${VARIANT_FIELDS} }
+						pageInfo { hasNextPage endCursor }
+					}
+				}
+			}`,
+			{ handle, cursor },
+		);
+		if (!next.product) throw new Error(`Shopify product ${handle} not found`);
+		product.variants.nodes.push(...next.product.variants.nodes);
+		({ hasNextPage, endCursor: cursor } = next.product.variants.pageInfo);
 	}
 	return product;
 }

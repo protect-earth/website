@@ -76,15 +76,21 @@ export function getCart(): CartItem[] {
 }
 
 export function addCartItem(item: CartItem): void {
+	addCartItems([item]);
+}
+
+export function addCartItems(newItems: CartItem[]): void {
 	const items = getCart();
-	const existing = items.find((saved) => itemKey(saved) === itemKey(item));
-	if (existing) {
-		if (existing.quantity + item.quantity > 999) {
-			throw new Error('A cart item cannot have a quantity greater than 999');
+	for (const item of newItems) {
+		const existing = items.find((saved) => itemKey(saved) === itemKey(item));
+		if (existing) {
+			if (existing.quantity + item.quantity > 999) {
+				throw new Error('A cart item cannot have a quantity greater than 999');
+			}
+			existing.quantity += item.quantity;
+		} else {
+			items.push(item);
 		}
-		existing.quantity += item.quantity;
-	} else {
-		items.push(item);
 	}
 	saveCart(items);
 }

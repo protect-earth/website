@@ -16,8 +16,16 @@ const server = await createServer({
 	server: { middlewareMode: true },
 	appType: 'custom',
 });
-const { createCheckout, getCollections, getProduct, getProducts, getTours, productsOfType } =
-	await server.ssrLoadModule('/src/lib/shopify.ts');
+const {
+	createCheckout,
+	getCollections,
+	getProduct,
+	getProducts,
+	getTours,
+	hasTourDates,
+	productsOfType,
+} = await server.ssrLoadModule('/src/lib/shopify.ts');
+const { addCartItem, addCartItems, getCart } = await server.ssrLoadModule('/src/lib/cart.ts');
 const originalFetch = globalThis.fetch;
 after(async () => {
 	globalThis.fetch = originalFetch;
@@ -168,7 +176,10 @@ test('fetches all pages of product images', async () => {
 			nodes: [{ url: first ? 'first.jpg' : 'second.jpg', altText: null }],
 			pageInfo: { hasNextPage: first, endCursor: first ? 'next' : null },
 		};
-		return new Response(JSON.stringify({ data: { product: { images } } }), { status: 200 });
+		const variants = { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } };
+		return new Response(JSON.stringify({ data: { product: { images, variants } } }), {
+			status: 200,
+		});
 	};
 
 	const product = await getProduct('nature');
@@ -177,6 +188,102 @@ test('fetches all pages of product images', async () => {
 		['first.jpg', 'second.jpg'],
 	);
 	assert.deepEqual(requests, [{ handle: 'nature' }, { handle: 'nature', cursor: 'next' }]);
+});
+
+test('fetches all pages of product variants', async () => {
+	const requests = [];
+	globalThis.fetch = async (_url, options) => {
+		const { query, variables } = JSON.parse(options.body);
+		requests.push(variables);
+		assert.match(query, /selectedOptions\s*\{\s*name value\s*\}/);
+		const first = !variables.cursor;
+		const variants = {
+			nodes: [{ id: first ? 'first' : 'second' }],
+			pageInfo: { hasNextPage: first, endCursor: first ? 'next' : null },
+		};
+		const images = { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } };
+		return new Response(JSON.stringify({ data: { product: { images, variants } } }), {
+			status: 200,
+		});
+	};
+
+	const product = await getProduct('tour');
+	assert.deepEqual(
+		product.variants.nodes.map((variant) => variant.id),
+		['first', 'second'],
+	);
+	assert.deepEqual(requests, [{ handle: 'tour' }, { handle: 'tour', cursor: 'next' }]);
+});
+
+test('requires unambiguous date and ticket type options for tour variants', () => {
+	const dated = {
+		selectedOptions: [
+			{ name: 'Date', value: '14 February 2027, 10am' },
+			{ name: 'Ticket Type', value: 'Adult' },
+		],
+	};
+	const undated = { selectedOptions: [{ name: 'Ticket type', value: 'Adult' }] };
+	const blank = {
+		selectedOptions: [
+			{ name: 'Date', value: ' ' },
+			{ name: 'Ticket type', value: 'Adult' },
+		],
+	};
+	assert.equal(hasTourDates([]), false);
+	assert.equal(hasTourDates([dated]), true);
+	assert.equal(hasTourDates([dated, undated]), false);
+	assert.equal(hasTourDates([blank]), false);
+	assert.equal(hasTourDates([dated, dated]), false);
+	assert.equal(
+		hasTourDates([
+			{ selectedOptions: [...dated.selectedOptions, { name: 'Time', value: '10am' }] },
+		]),
+		false,
+	);
+});
+
+test('adds multiple ticket variants atomically', () => {
+	const originalWindow = globalThis.window;
+	let stored = null;
+	globalThis.window = {
+		localStorage: {
+			getItem: () => stored,
+			setItem: (_key, value) => (stored = value),
+		},
+		dispatchEvent: () => {},
+	};
+	try {
+		const item = (id, quantity) => ({
+			merchandiseId: id,
+			quantity,
+			productHandle: 'tour',
+			productType: 'Event',
+			productTitle: 'Tour',
+			variantTitle: id,
+			recurring: false,
+			unitPrice: { amount: '20', currencyCode: 'GBP' },
+		});
+		addCartItems([item('adult', 1), item('child', 1)]);
+		assert.deepEqual(
+			getCart().map(({ merchandiseId, quantity }) => [merchandiseId, quantity]),
+			[
+				['adult', 1],
+				['child', 1],
+			],
+		);
+		addCartItem(item('child', 998));
+		assert.throws(() => addCartItems([item('adult', 1), item('child', 1)]), /999/);
+		assert.deepEqual(
+			getCart().map(({ merchandiseId, quantity }) => [merchandiseId, quantity]),
+			[
+				['adult', 1],
+				['child', 999],
+			],
+		);
+	} finally {
+		if (originalWindow === undefined) delete globalThis.window;
+		else globalThis.window = originalWindow;
+	}
 });
 
 test('creates a checkout with multiple product lines', async () => {

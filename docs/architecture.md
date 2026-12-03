@@ -76,6 +76,13 @@ Each product has a detail page with its Shopify description, image gallery, opti
 and prices. Tour ticket purchases are disabled unless `FEATURE_ALLOW_TOUR_PURCHASE`
 is set to `true` at build time; rebuild after changing it. Gift vouchers remain
 available and can be added to the same cart as sponsorships.
+Tour products must have exactly two Shopify options named `Date` and `Ticket type`;
+include the year and start time in each date value. Visitors choose a date and
+the number of tickets of each type; matching variants are added to the cart. Each
+date/ticket-type combination has its own inventory: divide the total capacity
+between ticket types. Shopify enforces inventory at checkout; availability on
+these statically generated pages reflects the last build.
+Tour tickets must be available as one-time purchases, not require a selling plan.
 
 ## Operational Notes
 
