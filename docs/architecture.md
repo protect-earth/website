@@ -73,7 +73,9 @@ between sponsorship options resets recipient details and quantity.
 The tours page displays available Shopify products with product type `Event` in the
 `tours` collection. Shopify gift cards are listed separately at `/tours/gifts`.
 Each product has a detail page with its Shopify description, image gallery, options
-and prices; tickets and vouchers can be added to the same cart as sponsorships.
+and prices. Tour ticket purchases are disabled unless `FEATURE_ALLOW_TOUR_PURCHASE`
+is set to `true` at build time; rebuild after changing it. Gift vouchers remain
+available and can be added to the same cart as sponsorships.
 
 ## Operational Notes
 

@@ -40,9 +40,11 @@ const isGift = product.isGiftCard;
 			<label data-plan-row hidden>
 				Purchase option <select name="plan" />
 			</label>
-			<p class="price" data-price aria-live="polite">
-				{formatMoney(product.priceRange.minVariantPrice)}
-			</p>
+			{isGift && (
+				<p class="price" data-price aria-live="polite">
+					{formatMoney(product.priceRange.minVariantPrice)}
+				</p>
+			)}
 			<label>
 				{isGift ? 'Number of vouchers' : 'Number of tickets'}
 				<input type="number" name="quantity" min="1" max="999" value="1" required />
@@ -65,7 +67,7 @@ const isGift = product.isGiftCard;
 		</form>
 	) : (
 		<div class="tour-booking squircle stack">
-			<p>Nothing is available to book right now.</p>
+			<p>No tours are available right now. Please check back soon and we'll have more dates up.</p>
 			{!isGift && (
 				<div class="gift-option">
 					<p>Looking for a gift?</p>
@@ -88,7 +90,7 @@ const isGift = product.isGiftCard;
 		const planInput = form.querySelector<HTMLSelectElement>('[name=plan]')!;
 		const planRow = form.querySelector<HTMLElement>('[data-plan-row]')!;
 		const quantity = form.querySelector<HTMLInputElement>('[name=quantity]')!;
-		const price = form.querySelector<HTMLElement>('[data-price]')!;
+		const price = form.querySelector<HTMLElement>('[data-price]');
 		const status = form.querySelector<HTMLElement>('[data-status]')!;
 		const buttons = form.querySelectorAll<HTMLButtonElement>('[data-purchase-button]');
 		const cartButton = form.querySelector<HTMLButtonElement>('[data-cart-add]')!;
@@ -98,6 +100,7 @@ const isGift = product.isGiftCard;
 		}
 
 		function renderPrice() {
+			if (!price) return;
 			const variant = selectedVariant();
 			if (!variant) return;
 			const plan = variant.sellingPlanAllocations.nodes.find(
