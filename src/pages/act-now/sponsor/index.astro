@@ -2,12 +2,16 @@
 import Layout from '../../../layouts/Layout.astro';
 import ContentHero from '../../../components/ContentHero.astro';
 import { heroDonate } from '../../../assets/hero-images';
-import { formatMoney, getCollections, getProducts, imageUrl } from '../../../lib/shopify';
+import {
+	formatMoney,
+	getCollections,
+	getProducts,
+	imageUrl,
+	productsOfType,
+} from '../../../lib/shopify';
 
 const [allProducts, collections] = await Promise.all([getProducts(), getCollections()]);
-const products = allProducts.filter(
-	(product) => product.availableForSale && product.handle !== 'monthly-tree-subscription',
-);
+const products = productsOfType(allProducts, 'Sponsorship');
 const groupedHandles = new Set(collections.flatMap((collection) => collection.productHandles));
 // The current shop homepage descriptions are theme content, not collection descriptions.
 const themeDescriptions: Record<string, string> = {

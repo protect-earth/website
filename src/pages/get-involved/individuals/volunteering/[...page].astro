@@ -1,13 +1,13 @@
 ---
 import { getCollection } from 'astro:content';
 import type { GetStaticPaths, Page } from 'astro';
-import Layout from '../../layouts/Layout.astro';
-import EventSummary from '../../components/EventSummary.astro';
-import Pagination from '../../components/Pagination.astro';
-import TakeAction from '../../components/TakeAction.astro';
-import ContentHero from '../../components/ContentHero.astro';
-import VolunteerSignup from '../../components/VolunteerSignup.astro';
-import eventHero from '../../assets/pages/events/hero.jpg';
+import Layout from '../../../../layouts/Layout.astro';
+import EventSummary from '../../../../components/EventSummary.astro';
+import Pagination from '../../../../components/Pagination.astro';
+import TakeAction from '../../../../components/TakeAction.astro';
+import ContentHero from '../../../../components/ContentHero.astro';
+import VolunteerSignup from '../../../../components/VolunteerSignup.astro';
+import eventHero from '../../../../assets/pages/events/hero.jpg';
 
 export const getStaticPaths = (async ({ paginate }) => {
 	const events = (await getCollection('events'))
@@ -20,11 +20,11 @@ export const getStaticPaths = (async ({ paginate }) => {
 const { page } = Astro.props as { page: Page };
 ---
 
-<Layout title="Events" breadcrumb={page.currentPage > 1 ? `Page ${page.currentPage}` : ''}>
-	<ContentHero title="Events" imgSrc={eventHero} imgAlt="Path through High Wood, Liskeard">
+<Layout title="Volunteering" breadcrumb={page.currentPage > 1 ? `Page ${page.currentPage}` : ''}>
+	<ContentHero title="Volunteering" imgSrc={eventHero} imgAlt="Path through High Wood, Liskeard">
 		<p>
-			Join us at one of our upcoming events. From tree planting to invasive species removal, there's
-			something for everyone.
+			Join us at one of our upcoming volunteer sessions. From tree planting to invasive species removal, there's
+			something for everyone to do and it's always a laugh.
 		</p>
 	</ContentHero>
 

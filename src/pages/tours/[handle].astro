@@ -1,0 +1,105 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import TakeAction from '../../components/TakeAction.astro';
+import TourBooking from '../../components/TourBooking.astro';
+import ProductGallery from '../../components/ProductGallery.astro';
+import { formatMoney, getProduct, getTours, imageUrl } from '../../lib/shopify';
+
+export async function getStaticPaths() {
+	const summaries = await getTours();
+	return Promise.all(
+		summaries.map(async (tour) => {
+			const product = await getProduct(tour.handle);
+			if (!product) throw new Error(`Shopify product ${tour.handle} not found`);
+			return { params: { handle: product.handle }, props: { product } };
+		}),
+	);
+}
+
+const { product } = Astro.props;
+const images = product.featuredImage
+	? [
+			product.featuredImage,
+			...product.images.nodes.filter((image) => image.url !== product.featuredImage.url),
+		]
+	: product.images.nodes;
+const description = product.description || undefined;
+---
+
+<Layout title={product.title} {description} breadcrumb={product.title}>
+	<div class="post">
+		<header>
+			<div class="wrap">
+				<h1>{product.title}</h1>
+				<dl class="meta">
+					<dt>{product.isGiftCard ? 'Voucher' : 'Price'}</dt>
+					<dd>From {formatMoney(product.priceRange.minVariantPrice)}</dd>
+				</dl>
+			</div>
+
+			{
+				product.featuredImage && (
+					<div class="background-canvas">
+						<img
+							src={imageUrl(product.featuredImage.url, 1600)}
+							alt={product.featuredImage.altText ?? product.title}
+							loading="eager"
+						/>
+					</div>
+				)
+			}
+		</header>
+
+		<div class="wrap tour-content">
+			<div class="stack">
+				<ProductGallery {images} title={product.title} />
+				<TourBooking {product} />
+			</div>
+			<div class="prose stack tour-description">
+				{
+					product.isGiftCard && (
+						<p>
+							A great Christmas gift or treat for any time of year. This voucher can be used on any
+							of our tours, including the beaver tour at Warleigh Nature Reserve and upcoming bat
+							and ecology tours.
+						</p>
+					)
+				}
+				<div class="stack" set:html={product.descriptionHtml} />
+			</div>
+		</div>
+	</div>
+
+	<TakeAction />
+</Layout>
+
+<style>
+	.post header {
+		background: var(--green-dark);
+		padding-block: var(--space-xl);
+	}
+
+	.meta {
+		display: grid;
+		grid-template-columns: min-content 1fr;
+		gap: var(--space-2xs);
+	}
+
+	.tour-content {
+		display: grid;
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		align-items: start;
+		gap: var(--space-m);
+		margin-block: var(--space-m);
+	}
+
+	.post .tour-description {
+		margin: 0;
+	}
+
+	@media screen and (max-width: 740px) {
+		.tour-content {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

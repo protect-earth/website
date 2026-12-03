@@ -6,14 +6,14 @@ import Layout from '../layouts/Layout.astro';
 <Layout
 	title="Your cart"
 	breadcrumb="Cart"
-	description="Review your sponsorships before continuing to checkout."
+	description="Review your items before continuing to checkout."
 >
 	<section class="page-sections wrap cart-page">
 		<header class="cart-heading">
 			<div>
 				<p class="cart-eyebrow">SHOPPING CART</p>
 				<h1>Your cart <span data-item-count></span></h1>
-				<p>Review your sponsorships before you continue to checkout.</p>
+				<p>Review your items before you continue to checkout.</p>
 			</div>
 			<a class="continue-link" href="/act-now/sponsor">&larr; Continue shopping</a>
 		</header>
@@ -119,7 +119,10 @@ import Layout from '../layouts/Layout.astro';
 		const details = document.createElement('div');
 		details.className = 'cart-item-details';
 		const title = document.createElement('a');
-		title.href = `${sponsorUrl}/${encodeURIComponent(item.productHandle)}`;
+		title.href =
+			item.productType === 'Event'
+				? `/tours/${encodeURIComponent(item.productHandle)}`
+				: `${sponsorUrl}/${encodeURIComponent(item.productHandle)}`;
 		title.textContent = item.productTitle;
 		details.append(title);
 		if (item.variantTitle && item.variantTitle !== 'Default Title') {

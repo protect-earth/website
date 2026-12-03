@@ -13,6 +13,10 @@ export default defineConfig({
 	compressHTML: true,
 
 	redirects: {
+		'/get-involved/people-families': '/get-involved/individuals',
+		'/people-and-families/well-help-you-buy-land':
+			'/get-involved/individuals/well-help-you-buy-land',
+		'/events': '/get-involved/individuals/volunteering',
 		'/articles/deep-roots-ancient-woodlands-matter': '/articles/restoring-ancient-woodlands',
 		'/articles/ancient-woodlands-places-of-huge-ecological-diversity':
 			'/articles/restoring-ancient-woodlands',

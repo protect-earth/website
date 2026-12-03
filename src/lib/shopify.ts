@@ -38,6 +38,8 @@ export type Variant = {
 export type ProductSummary = {
 	handle: string;
 	title: string;
+	productType: string;
+	isGiftCard: boolean;
 	description: string;
 	availableForSale: boolean;
 	featuredImage: Image | null;
@@ -91,6 +93,8 @@ export async function storefront<T>(
 const SUMMARY_FIELDS = `
 	handle
 	title
+	productType
+	isGiftCard
 	description
 	availableForSale
 	featuredImage { url altText }
@@ -164,6 +168,27 @@ export async function getProducts(): Promise<ProductSummary[]> {
 		({ hasNextPage, endCursor: cursor } = data.products.pageInfo);
 	} while (hasNextPage);
 	return products;
+}
+
+export function productsOfType(
+	products: ProductSummary[],
+	productType: string,
+	productHandles?: string[],
+): ProductSummary[] {
+	const handles = productHandles ? new Set(productHandles) : null;
+	return products.filter(
+		(product) =>
+			product.productType === productType &&
+			product.availableForSale &&
+			(!handles || handles.has(product.handle)),
+	);
+}
+
+// Tours and tour gift vouchers are the available Event products in the "tours" collection
+export async function getTours(): Promise<ProductSummary[]> {
+	const [products, collections] = await Promise.all([getProducts(), getCollections()]);
+	const tours = collections.find((collection) => collection.handle === 'tours');
+	return productsOfType(products, 'Event', tours?.productHandles ?? []);
 }
 
 export async function getCollections(): Promise<Collection[]> {

@@ -1,0 +1,224 @@
+---
+import { formatMoney, imageUrl, type Product } from '../lib/shopify';
+
+interface Props {
+	product: Product;
+}
+
+const { product } = Astro.props;
+const variants = product.variants.nodes;
+const isGift = product.isGiftCard;
+---
+
+{
+	variants.length > 0 ? (
+		<form
+			class="tour-booking squircle stack"
+			data-tour-booking
+			data-handle={product.handle}
+			data-title={product.title}
+			data-image={product.featuredImage ? imageUrl(product.featuredImage.url, 600) : ''}
+			data-variants={JSON.stringify(variants)}
+			data-requires-plan={String(product.requiresSellingPlan)}
+		>
+			<h2>{isGift ? 'Buy a voucher' : 'Book your place'}</h2>
+			{variants.length > 1 || !isGift ? (
+				<label>
+					{isGift ? 'Amount' : 'Ticket type'}
+					<select name="variant">
+						{variants.map((variant) => (
+							<option value={variant.id} disabled={!variant.availableForSale}>
+								{variant.title === 'Default Title' ? 'Standard ticket' : variant.title}
+								{!isGift && ` — ${formatMoney(variant.price)}`}
+							</option>
+						))}
+					</select>
+				</label>
+			) : (
+				<input type="hidden" name="variant" value={variants[0].id} />
+			)}
+			<label data-plan-row hidden>
+				Purchase option <select name="plan" />
+			</label>
+			<p class="price" data-price aria-live="polite">
+				{formatMoney(product.priceRange.minVariantPrice)}
+			</p>
+			<label>
+				{isGift ? 'Number of vouchers' : 'Number of tickets'}
+				<input type="number" name="quantity" min="1" max="999" value="1" required />
+			</label>
+			<div class="tour-actions">
+				<button type="button" class="button" data-cart-add data-purchase-button>
+					Add to cart
+				</button>
+				<button type="submit" class="button-ghost" data-purchase-button>
+					{isGift ? 'Buy now' : 'Book now'}
+				</button>
+			</div>
+			{!isGift && (
+				<div class="gift-option">
+					<p>Looking for a gift?</p>
+					<a href="/tours/gifts">Explore tour gift vouchers →</a>
+				</div>
+			)}
+			<p data-status role="status" />
+		</form>
+	) : (
+		<div class="tour-booking squircle stack">
+			<p>Nothing is available to book right now.</p>
+			{!isGift && (
+				<div class="gift-option">
+					<p>Looking for a gift?</p>
+					<a href="/tours/gifts">Explore tour gift vouchers →</a>
+				</div>
+			)}
+		</div>
+	)
+}
+
+<script>
+	import { addCartItem, getCart } from '../lib/cart';
+	import { createCheckout, formatMoney, type Variant } from '../lib/shopify';
+
+	document.querySelectorAll<HTMLFormElement>('[data-tour-booking]').forEach((form) => {
+		const variants: Variant[] = JSON.parse(form.dataset.variants!);
+		const variantInput = form.querySelector<HTMLInputElement | HTMLSelectElement>(
+			'[name=variant]',
+		)!;
+		const planInput = form.querySelector<HTMLSelectElement>('[name=plan]')!;
+		const planRow = form.querySelector<HTMLElement>('[data-plan-row]')!;
+		const quantity = form.querySelector<HTMLInputElement>('[name=quantity]')!;
+		const price = form.querySelector<HTMLElement>('[data-price]')!;
+		const status = form.querySelector<HTMLElement>('[data-status]')!;
+		const buttons = form.querySelectorAll<HTMLButtonElement>('[data-purchase-button]');
+		const cartButton = form.querySelector<HTMLButtonElement>('[data-cart-add]')!;
+
+		function selectedVariant() {
+			return variants.find((variant) => variant.id === variantInput.value);
+		}
+
+		function renderPrice() {
+			const variant = selectedVariant();
+			if (!variant) return;
+			const plan = variant.sellingPlanAllocations.nodes.find(
+				(allocation) => allocation.sellingPlan.id === planInput.value,
+			);
+			price.textContent = formatMoney(plan?.priceAdjustments[0]?.price ?? variant.price);
+		}
+
+		function renderOptions() {
+			const variant = selectedVariant();
+			planInput.replaceChildren();
+			if (variant && form.dataset.requiresPlan !== 'true') {
+				planInput.add(new Option('One-time', ''));
+			}
+			variant?.sellingPlanAllocations.nodes.forEach((allocation) => {
+				planInput.add(new Option(allocation.sellingPlan.name, allocation.sellingPlan.id));
+			});
+			planRow.hidden = planInput.options.length < 2;
+			const unavailable = !variant?.availableForSale || planInput.options.length === 0;
+			buttons.forEach((button) => (button.disabled = unavailable));
+			status.textContent = unavailable ? 'This option is not available right now.' : '';
+			renderPrice();
+		}
+
+		variantInput.addEventListener('change', renderOptions);
+		planInput.addEventListener('change', renderPrice);
+		renderOptions();
+
+		function selectedLine() {
+			const variant = selectedVariant();
+			if (!variant || !variant.availableForSale || planInput.options.length === 0) {
+				throw new Error('This option is not available right now.');
+			}
+			const plan = variant.sellingPlanAllocations.nodes.find(
+				(allocation) => allocation.sellingPlan.id === planInput.value,
+			);
+			const line = {
+				merchandiseId: variant.id,
+				quantity: Number(quantity.value),
+				...(plan ? { sellingPlanId: plan.sellingPlan.id } : {}),
+			};
+			return { variant, plan, line };
+		}
+
+		cartButton.addEventListener('click', () => {
+			if (!form.reportValidity()) return;
+			try {
+				const { variant, plan, line } = selectedLine();
+				addCartItem({
+					...line,
+					productHandle: form.dataset.handle!,
+					productType: 'Event',
+					productTitle: form.dataset.title!,
+					productImage: form.dataset.image,
+					variantTitle: variant.title,
+					...(plan ? { sellingPlanName: plan.sellingPlan.name } : {}),
+					recurring: plan?.sellingPlan.recurringDeliveries ?? false,
+					unitPrice: plan?.priceAdjustments[0]?.price ?? variant.price,
+				});
+				const count = getCart().reduce((total, item) => total + item.quantity, 0);
+				status.textContent = `Added to cart. Your cart has ${count} ${count === 1 ? 'item' : 'items'}.`;
+			} catch (error) {
+				status.textContent =
+					error instanceof Error
+						? `Sorry, we could not add this to your cart: ${error.message}`
+						: 'Sorry, we could not add this to your cart. Please try again.';
+			}
+		});
+
+		form.addEventListener('submit', async (event) => {
+			event.preventDefault();
+			buttons.forEach((button) => (button.disabled = true));
+			try {
+				const { line } = selectedLine();
+				window.location.href = await createCheckout([line]);
+			} catch (error) {
+				status.textContent =
+					error instanceof Error
+						? `Sorry, we could not start checkout: ${error.message}`
+						: 'Sorry, we could not start checkout. Please try again.';
+				buttons.forEach((button) => (button.disabled = false));
+			}
+		});
+	});
+</script>
+
+<style>
+	.tour-booking {
+		background: var(--white);
+		padding: var(--space-s);
+	}
+
+	.tour-booking label {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3xs);
+	}
+
+	.tour-booking label[hidden] {
+		display: none;
+	}
+
+	.price {
+		font-size: var(--font-l);
+		font-weight: 700;
+	}
+
+	.tour-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-xs);
+	}
+
+	.gift-option {
+		border-block-start: 1px solid var(--border-color);
+		padding-block-start: var(--space-xs);
+	}
+
+	.gift-option a {
+		display: inline-block;
+		margin-block-start: var(--space-3xs);
+		font-weight: 600;
+	}
+</style>

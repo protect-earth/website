@@ -48,16 +48,25 @@ const [topLevel, secondLevel, thirdLevel] = paths;
 				</li>
 				<li>
 					<a
-						href="/get-involved/people-families"
-						aria-current={secondLevel === 'people-families' ? 'page' : undefined}
+						href="/get-involved/individuals"
+						aria-current={secondLevel === 'individuals' && !thirdLevel ? 'page' : undefined}
 					>
-						People & Families
+						Individuals &amp; Families
 					</a>
 				</li>
 			</ul>
 		</li>
 		<li>
-			<a href="/events" aria-current={topLevel === 'events' ? 'page' : undefined}> Events </a>
+			<a href="/get-involved/individuals/volunteering"> Events </a>
+			<ul class="sub-nav-items">
+				<li><a href="/tours" aria-current={topLevel === 'tours' ? 'page' : undefined}>Tours</a></li>
+				<li>
+					<a
+						href="/get-involved/individuals/volunteering"
+						aria-current={thirdLevel === 'volunteering' ? 'page' : undefined}>Volunteering</a
+					>
+				</li>
+			</ul>
 		</li>
 		<li>
 			<a href="/sites" aria-current={topLevel === 'sites' ? 'page' : undefined}> Sites </a>

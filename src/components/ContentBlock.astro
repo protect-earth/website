@@ -1,6 +1,17 @@
 ---
 import { Image } from 'astro:assets';
-const { imgAlt, imgSrc, isReversed, linkHref, linkTarget, linkText, title, variant } = Astro.props;
+const {
+	imgAlt,
+	imgSrc,
+	imgWidth,
+	remoteImgSrc,
+	isReversed,
+	linkHref,
+	linkTarget,
+	linkText,
+	title,
+	variant,
+} = Astro.props;
 ---
 
 <section
@@ -9,9 +20,27 @@ const { imgAlt, imgSrc, isReversed, linkHref, linkTarget, linkText, title, varia
 	data-variant={variant}
 >
 	{
-		imgSrc && (
+		(imgSrc || remoteImgSrc) && (
 			<figure>
-				<Image src={imgSrc} alt={imgAlt} inferSize densities={[1.5, 2]} class="squircle" />
+				{remoteImgSrc ? (
+					<img
+						src={remoteImgSrc}
+						alt={imgAlt}
+						width="900"
+						height="600"
+						loading="lazy"
+						class="squircle"
+					/>
+				) : (
+					<Image
+						src={imgSrc}
+						alt={imgAlt}
+						width={imgWidth}
+						inferSize
+						densities={[1.5, 2]}
+						class="squircle"
+					/>
+				)}
 			</figure>
 		)
 	}

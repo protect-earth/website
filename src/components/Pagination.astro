@@ -6,6 +6,7 @@ import ChevronRight from './../assets/icons/chevron-right.svg';
 type Props = Page;
 
 const { currentPage, lastPage, url } = Astro.props;
+const firstPage = url.first ?? url.current;
 ---
 
 <nav class="pagination" aria-label="pagination">
@@ -22,7 +23,7 @@ const { currentPage, lastPage, url } = Astro.props;
 		{
 			Array.from({ length: lastPage }, (_, i) => i + 1).map((pageNum) => (
 				<a
-					href={pageNum === 1 ? '/articles' : `/articles/${pageNum}`}
+					href={pageNum === 1 ? firstPage : `${firstPage.replace(/\/$/, '')}/${pageNum}`}
 					aria-current={pageNum === currentPage ? 'page' : undefined}
 				>
 					{pageNum}

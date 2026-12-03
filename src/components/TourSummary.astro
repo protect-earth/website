@@ -1,0 +1,27 @@
+---
+import ContentBlock from './ContentBlock.astro';
+import { formatMoney, imageUrl, type ProductSummary } from '../lib/shopify';
+
+interface Props {
+	product: ProductSummary;
+	isReversed?: boolean;
+}
+
+const { product, isReversed = false } = Astro.props;
+const description = product.description.trim();
+const excerpt =
+	description.length > 300 ? `${description.slice(0, 300).replace(/\s+\S*$/, '')}…` : description;
+---
+
+<ContentBlock
+	title={product.title}
+	remoteImgSrc={product.featuredImage ? imageUrl(product.featuredImage.url, 900) : undefined}
+	imgAlt={product.featuredImage?.altText ?? product.title}
+	variant="cover"
+	{isReversed}
+	linkHref={`/tours/${product.handle}`}
+	linkText="View details →"
+>
+	{excerpt && <p>{excerpt}</p>}
+	<p>From {formatMoney(product.priceRange.minVariantPrice)}</p>
+</ContentBlock>

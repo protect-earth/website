@@ -1,0 +1,54 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ContentBlock from '../../components/ContentBlock.astro';
+import ContentHero from '../../components/ContentHero.astro';
+import TourSummary from '../../components/TourSummary.astro';
+import tourHero from '../../assets/pages/tours/hero.jpg';
+import { getTours, imageUrl } from '../../lib/shopify';
+
+const products = await getTours();
+const gifts = products.filter((product) => product.isGiftCard);
+const tours = products.filter((product) => !product.isGiftCard);
+const giftImage =
+	gifts.find((gift) => gift.featuredImage)?.featuredImage ??
+	tours.find((tour) => tour.featuredImage)?.featuredImage;
+---
+
+<Layout
+	title="Tours"
+	breadcrumb="Tours"
+	description="Explore our sites on a guided tour and discover the wildlife and habitats we protect."
+>
+	<ContentHero title="Tours" imgSrc={tourHero} imgAlt="A group of people on a walk in a woodland">
+		<p>
+			Come and explore our sites with us. Discover the wildlife and habitats we protect, and learn
+			more about the work we're doing to help nature thrive.
+		</p>
+	</ContentHero>
+
+	<section class="page-sections wrap" id="tours">
+		{tours.length === 0 && <p>No tours are available right now. Please check back soon.</p>}
+		{tours.map((tour, index) => <TourSummary product={tour} isReversed={index % 2 === 0} />)}
+
+		<section id="gifts">
+			<ContentBlock
+				title="Give the gift of a tour"
+				imgSrc={giftImage ? undefined : tourHero}
+				remoteImgSrc={giftImage ? imageUrl(giftImage.url, 900) : undefined}
+				imgAlt={giftImage?.altText ??
+					(giftImage
+						? 'Explore nature with Protect Earth'
+						: 'A group of people on a walk in a woodland')}
+				imgWidth={900}
+				variant="cover"
+				linkHref="/tours/gifts"
+				linkText="Explore tour gifts →"
+			>
+				<p>
+					Give someone a memorable day out in nature. A tour voucher is a great Christmas gift, or a
+					thoughtful treat at any time of year, and can be used on any of our tours.
+				</p>
+			</ContentBlock>
+		</section>
+	</section>
+</Layout>

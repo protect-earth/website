@@ -9,6 +9,7 @@ export type CartItem = {
 	sellingPlanId?: string;
 	attributes?: { key: string; value: string }[];
 	productHandle: string;
+	productType?: 'Event';
 	productTitle: string;
 	productImage?: string;
 	variantTitle: string;
@@ -29,6 +30,7 @@ function isCartItem(value: unknown): value is CartItem {
 		Number(value.quantity) >= 1 &&
 		Number(value.quantity) <= 999 &&
 		typeof value.productHandle === 'string' &&
+		(value.productType === undefined || value.productType === 'Event') &&
 		typeof value.productTitle === 'string' &&
 		(value.productImage === undefined || typeof value.productImage === 'string') &&
 		typeof value.variantTitle === 'string' &&

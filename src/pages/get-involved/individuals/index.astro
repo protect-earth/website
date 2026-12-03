@@ -1,20 +1,21 @@
 ---
-import ContentBlock from '../../components/ContentBlock.astro';
-import ContentHero from '../../components/ContentHero.astro';
-import TakeAction from '../../components/TakeAction.astro';
-import Layout from '../../layouts/Layout.astro';
-import { heroPeopleFamilies } from '../../assets/hero-images';
-import peopleFamiliesIntro from '../../assets/pages/get-involved/people-families-intro.jpg';
-import peopleFamiliesPlanting from '../../assets/pages/get-involved/people-families-planting.jpg';
-import peopleFamiliesMaintenance from '../../assets/pages/get-involved/people-families-maintenance.jpg';
-import peopleFamiliesFundraising from '../../assets/pages/get-involved/people-families-fundraising.jpg';
-import peopleFamiliesLand from '../../assets/pages/get-involved/people-families-land.jpg';
+import ContentBlock from '../../../components/ContentBlock.astro';
+import ContentHero from '../../../components/ContentHero.astro';
+import TakeAction from '../../../components/TakeAction.astro';
+import Layout from '../../../layouts/Layout.astro';
+import { heroPeopleFamilies } from '../../../assets/hero-images';
+import peopleFamiliesIntro from '../../../assets/pages/get-involved/people-families-intro.jpg';
+import peopleFamiliesPlanting from '../../../assets/pages/get-involved/people-families-planting.jpg';
+import peopleFamiliesMaintenance from '../../../assets/pages/get-involved/people-families-maintenance.jpg';
+import peopleFamiliesFundraising from '../../../assets/pages/get-involved/people-families-fundraising.jpg';
+import peopleFamiliesLand from '../../../assets/pages/get-involved/people-families-land.jpg';
+import tourHero from '../../../assets/pages/tours/hero.jpg';
 ---
 
-<Layout title="People & Families">
+<Layout title="Individuals">
 	<!-- Hero Section -->
 	<ContentHero
-		title="People & Families"
+		title="Individuals"
 		imgSrc={heroPeopleFamilies}
 		imgAlt="Group of people outdoors planting trees on a hillside"
 	>
@@ -29,6 +30,7 @@ import peopleFamiliesLand from '../../assets/pages/get-involved/people-families-
 		<ContentBlock
 			imgSrc={peopleFamiliesIntro}
 			imgAlt="People planting small trees on a hillside with protective covers"
+			imgWidth={1200}
 			title="Get Involved"
 			isReversed
 		>
@@ -48,7 +50,7 @@ import peopleFamiliesLand from '../../assets/pages/get-involved/people-families-
 		<ContentBlock
 			imgSrc={peopleFamiliesPlanting}
 			imgAlt="Group of people planting trees in a field with mountains in the background"
-			linkHref="/events"
+			linkHref="/get-involved/individuals/volunteering"
 			linkText="Browse Events →"
 			title="Volunteering — Planting"
 		>
@@ -67,7 +69,7 @@ import peopleFamiliesLand from '../../assets/pages/get-involved/people-families-
 		<ContentBlock
 			imgSrc={peopleFamiliesMaintenance}
 			imgAlt="A group of people planting trees in a grassy field surrounded by trees."
-			linkHref="/events"
+			linkHref="/get-involved/individuals/volunteering"
 			linkText="Browse Events →"
 			title="Volunteering — Maintenance"
 			isReversed
@@ -80,6 +82,20 @@ import peopleFamiliesLand from '../../assets/pages/get-involved/people-families-
 				You can also help with vital tasks like removing invasive species to make room for native
 				plants or participating in litter picks to protect wildlife from harmful plastics. Every
 				action makes a huge impact.
+			</p>
+		</ContentBlock>
+
+		<ContentBlock
+			imgSrc={tourHero}
+			imgAlt="A group of people on a walk in a woodland"
+			imgWidth={1200}
+			title="Tours"
+			linkHref="/tours"
+			linkText="Explore Tours →"
+		>
+			<p>
+				Join us for a guided tour of our sites and discover the wildlife and habitats we're working
+				to protect.
 			</p>
 		</ContentBlock>
 
@@ -105,7 +121,7 @@ import peopleFamiliesLand from '../../assets/pages/get-involved/people-families-
 		<ContentBlock
 			imgAlt="Rolling green hills with scattered trees and stone walls in a rural landscape"
 			imgSrc={peopleFamiliesLand}
-			linkHref="/people-and-families/well-help-you-buy-land"
+			linkHref="/get-involved/individuals/well-help-you-buy-land"
 			linkText="See More →"
 			title="Buy More Land for Planting"
 			isReversed

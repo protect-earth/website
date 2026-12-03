@@ -1,11 +1,11 @@
 ---
 import { getCollection } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
-import Layout from '../../layouts/Layout.astro';
-import TakeAction from '../../components/TakeAction.astro';
+import Layout from '../../../../layouts/Layout.astro';
+import TakeAction from '../../../../components/TakeAction.astro';
 import { render } from 'astro:content';
 import { Image } from 'astro:assets';
-import { siteConfig } from '../../config';
+import { siteConfig } from '../../../../config';
 
 export async function getStaticPaths() {
 	const events = await getCollection('events');

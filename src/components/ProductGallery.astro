@@ -1,0 +1,199 @@
+---
+import Close from '../assets/icons/xmark.svg';
+import { imageUrl, type Image } from '../lib/shopify';
+
+interface Props {
+	images: Image[];
+	title: string;
+}
+
+const { images, title } = Astro.props;
+const image = images[0];
+---
+
+{
+	image && (
+		<div class="product-gallery" data-product-gallery>
+			<a
+				class="gallery-main"
+				href={imageUrl(image.url, 1600)}
+				data-gallery-main
+				data-caption={image.altText ?? ''}
+				aria-label="Enlarge product image"
+			>
+				<img
+					class="squircle"
+					src={imageUrl(image.url, 900)}
+					alt={image.altText ?? title}
+					width="900"
+					height="600"
+				/>
+			</a>
+			{images.length > 1 && (
+				<ul class="gallery-thumbnails" aria-label="Product images">
+					{images.map((item, index) => (
+						<li>
+							<a
+								href={imageUrl(item.url, 1600)}
+								data-gallery-thumbnail
+								data-display-src={imageUrl(item.url, 900)}
+								data-caption={item.altText ?? ''}
+								aria-label={`View image ${index + 1} of ${images.length}`}
+								aria-current={index === 0 ? 'true' : undefined}
+							>
+								<img
+									src={imageUrl(item.url, 160)}
+									alt={item.altText ?? title}
+									width="160"
+									height="160"
+									loading="lazy"
+								/>
+							</a>
+						</li>
+					))}
+				</ul>
+			)}
+			<dialog data-gallery-dialog aria-label="Enlarged product image">
+				<button type="button" class="gallery-close" data-gallery-close aria-label="Close image">
+					<Close width={18} height={18} aria-hidden="true" />
+				</button>
+				<figure>
+					<img src={imageUrl(image.url, 1600)} alt={image.altText ?? title} />
+					<figcaption data-gallery-caption hidden={!image.altText}>
+						{image.altText}
+					</figcaption>
+				</figure>
+			</dialog>
+		</div>
+	)
+}
+
+<script>
+	document.querySelectorAll<HTMLElement>('[data-product-gallery]').forEach((gallery) => {
+		const main = gallery.querySelector<HTMLAnchorElement>('[data-gallery-main]')!;
+		const image = main.querySelector<HTMLImageElement>('img')!;
+		const dialog = gallery.querySelector<HTMLDialogElement>('[data-gallery-dialog]')!;
+		const enlargedImage = dialog.querySelector<HTMLImageElement>('img')!;
+		const caption = dialog.querySelector<HTMLElement>('[data-gallery-caption]')!;
+		const thumbnails = gallery.querySelectorAll<HTMLAnchorElement>('[data-gallery-thumbnail]');
+
+		thumbnails.forEach((thumbnail) => {
+			thumbnail.addEventListener('click', (event) => {
+				event.preventDefault();
+				const thumbnailImage = thumbnail.querySelector('img')!;
+				image.src = thumbnail.dataset.displaySrc!;
+				image.alt = thumbnailImage.alt;
+				main.href = thumbnail.href;
+				main.dataset.caption = thumbnail.dataset.caption ?? '';
+				thumbnails.forEach((item) => item.removeAttribute('aria-current'));
+				thumbnail.setAttribute('aria-current', 'true');
+			});
+		});
+		main.addEventListener('click', (event) => {
+			event.preventDefault();
+			enlargedImage.src = main.href;
+			enlargedImage.alt = image.alt;
+			caption.textContent = main.dataset.caption ?? '';
+			caption.hidden = !caption.textContent.trim();
+			dialog.showModal();
+		});
+		dialog.querySelector('[data-gallery-close]')!.addEventListener('click', () => dialog.close());
+		dialog.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape') dialog.close();
+		});
+	});
+</script>
+
+<style>
+	.gallery-main {
+		display: block;
+		cursor: zoom-in;
+	}
+
+	.gallery-main img {
+		width: 100%;
+		height: auto;
+	}
+
+	.gallery-thumbnails {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2xs);
+		margin-block-start: var(--space-s);
+	}
+
+	.gallery-thumbnails a {
+		display: block;
+		width: 4.5rem;
+		border: 2px solid transparent;
+		border-radius: var(--radius-s);
+		overflow: hidden;
+	}
+
+	.gallery-thumbnails a[aria-current='true'] {
+		border-color: var(--border-focus);
+	}
+
+	.gallery-thumbnails img {
+		width: 100%;
+		aspect-ratio: 1;
+		object-fit: cover;
+	}
+
+	dialog {
+		position: fixed;
+		max-width: min(95vw, 100rem);
+		max-height: 95vh;
+		padding: 0;
+		border: 0;
+		background: transparent;
+	}
+
+	dialog::backdrop {
+		background: var(--black-alpha-90);
+	}
+
+	dialog img {
+		display: block;
+		width: auto;
+		max-height: 90vh;
+		object-fit: contain;
+	}
+
+	.gallery-close {
+		position: absolute;
+		top: var(--space-2xs);
+		right: var(--space-2xs);
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		color: var(--white);
+		background: var(--black-alpha-70);
+	}
+
+	.gallery-close:hover,
+	.gallery-close:focus-visible {
+		background: var(--black-alpha-90);
+	}
+
+	dialog figure {
+		position: relative;
+	}
+
+	dialog figcaption {
+		position: absolute;
+		inset: auto 0 0;
+		padding: var(--space-xs);
+		color: var(--white);
+		background: var(--black-alpha-70);
+		font-size: var(--font-xs);
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+</style>

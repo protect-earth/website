@@ -40,7 +40,6 @@ const upcomingWarleighEvents = (await getCollection('events'))
 	</ContentHero>
 
 	<section class="page-sections wrap">
-
 		<ContentBlock
 			imgSrc={warleighOne}
 			imgAlt="Volunteers and habitat at Warleigh Nature Reserve"
@@ -131,7 +130,9 @@ const upcomingWarleighEvents = (await getCollection('events'))
 						<ul class="warleigh-events">
 							{upcomingWarleighEvents.map((event) => (
 								<li>
-									<a href={`/events/${event.id}`}>{event.data.title}</a>
+									<a href={`/get-involved/individuals/volunteering/${event.id}`}>
+										{event.data.title}
+									</a>
 									<time datetime={event.data.startDate.toISOString()}>
 										{event.data.startDate.toLocaleDateString('en-GB', {
 											day: 'numeric',

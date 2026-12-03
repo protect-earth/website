@@ -16,7 +16,7 @@ const server = await createServer({
 	server: { middlewareMode: true },
 	appType: 'custom',
 });
-const { createCheckout, getCollections, getProduct, getProducts } =
+const { createCheckout, getCollections, getProduct, getProducts, getTours, productsOfType } =
 	await server.ssrLoadModule('/src/lib/shopify.ts');
 const originalFetch = globalThis.fetch;
 after(async () => {
@@ -28,6 +28,10 @@ test('fetches all product and collection pages, including collection product pag
 	const requests = [];
 	globalThis.fetch = async (_url, options) => {
 		const { query, variables } = JSON.parse(options.body);
+		if (query.includes('products(first:') && !query.includes('collection(handle:')) {
+			assert.match(query, /\bproductType\b/);
+			assert.match(query, /\bisGiftCard\b/);
+		}
 		requests.push(variables);
 		const next = variables.cursor === null;
 		const pageInfo = { hasNextPage: next, endCursor: next ? 'next' : null };
@@ -73,6 +77,69 @@ test('fetches all product and collection pages, including collection product pag
 		},
 	]);
 	assert.equal(requests.length, 8);
+});
+
+test('selects available products by type and optional collection membership', () => {
+	const products = [
+		{ handle: 'tree', productType: 'Sponsorship', availableForSale: true },
+		{ handle: 'beaver-tour', productType: 'Event', availableForSale: true },
+		{ handle: 'other-event', productType: 'Event', availableForSale: true },
+		{ handle: 'sold-out', productType: 'Event', availableForSale: false },
+		{ handle: 'untyped', productType: '', availableForSale: true },
+	];
+	assert.deepEqual(
+		productsOfType(products, 'Sponsorship').map((product) => product.handle),
+		['tree'],
+	);
+	assert.deepEqual(
+		productsOfType(products, 'Event', ['tree', 'beaver-tour', 'sold-out']).map(
+			(product) => product.handle,
+		),
+		['beaver-tour'],
+	);
+	assert.deepEqual(productsOfType(products, 'Event', []), []);
+});
+
+test('finds available tours and gift cards only in the Tours collection', async () => {
+	globalThis.fetch = async (_url, options) => {
+		const { query } = JSON.parse(options.body);
+		const pageInfo = { hasNextPage: false, endCursor: null };
+		let data;
+		if (query.includes('collections(first:')) {
+			data = { collections: { nodes: [{ handle: 'tours' }], pageInfo } };
+		} else if (query.includes('collection(handle:')) {
+			data = {
+				collection: {
+					products: {
+						nodes: ['tour', 'voucher', 'sold-out', 'sponsorship'].map((handle) => ({ handle })),
+						pageInfo,
+					},
+				},
+			};
+		} else {
+			data = {
+				products: {
+					nodes: [
+						{ handle: 'tour', productType: 'Event', isGiftCard: false, availableForSale: true },
+						{ handle: 'voucher', productType: 'Event', isGiftCard: true, availableForSale: true },
+						{ handle: 'sold-out', productType: 'Event', availableForSale: false },
+						{ handle: 'sponsorship', productType: 'Sponsorship', availableForSale: true },
+						{ handle: 'other', productType: 'Event', availableForSale: true },
+					],
+					pageInfo,
+				},
+			};
+		}
+		return new Response(JSON.stringify({ data }), { status: 200 });
+	};
+	const products = await getTours();
+	assert.deepEqual(
+		products.map(({ handle, isGiftCard }) => [handle, isGiftCard]),
+		[
+			['tour', false],
+			['voucher', true],
+		],
+	);
 });
 
 test('reports a collection that disappears during the build', async () => {

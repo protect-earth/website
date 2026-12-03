@@ -1,0 +1,145 @@
+---
+import { Image } from 'astro:assets';
+import Layout from '../../layouts/Layout.astro';
+import ContentHero from '../../components/ContentHero.astro';
+import warleighHero from '../../assets/pages/warleigh-nature-reserve/hero.jpg';
+import { formatMoney, getTours, imageUrl } from '../../lib/shopify';
+
+const products = await getTours();
+const gifts = products.filter((product) => product.isGiftCard);
+const tourImage = products.find(
+	(product) => !product.isGiftCard && product.featuredImage,
+)?.featuredImage;
+---
+
+<Layout
+	title="Tour gifts"
+	breadcrumb="Tour gifts"
+	description="Give someone a day out in nature with a Protect Earth tour voucher."
+>
+	<ContentHero
+		title="Tour gifts"
+		imgSrc={warleighHero}
+		imgAlt="Wetlands at Warleigh Nature Reserve"
+	>
+		<p>
+			Looking for a Christmas present, a birthday surprise, or just a thoughtful way to treat
+			someone? Give them the chance to explore our sites, discover wildlife and learn about the
+			habitats we're helping to restore.
+		</p>
+	</ContentHero>x
+
+	<section class="wrap gift-list">
+		<div class="gift-intro stack">
+
+			<p>
+				Our gift vouchers can be used on any of our tours: for now all based at Warleigh Nature
+				Reserve. This includes our beaver tours, bat tours, and wider ecology tours. New dates being
+				announced all the time.
+			</p>
+		</div>
+
+		{gifts.length === 0 && <p>No gift vouchers are available right now. Please check back soon.</p>}
+		{
+			gifts.map((gift) => {
+				const image = gift.featuredImage ?? tourImage;
+				return (
+					<article class="gift-card squircle">
+						<div class="gift-image">
+							{image ? (
+								<img
+									src={imageUrl(image.url, 900)}
+									alt={image.altText ?? 'Explore nature on a Protect Earth tour'}
+									width="900"
+									height="600"
+									loading="lazy"
+								/>
+							) : (
+								<Image
+									src={warleighHero}
+									alt="Wetlands at Warleigh Nature Reserve"
+									width={900}
+									loading="lazy"
+								/>
+							)}
+							<span class="gift-badge">Gift voucher</span>
+						</div>
+						<div class="gift-details stack">
+							<h2>{gifts.length === 1 ? 'Tour gift voucher' : gift.title}</h2>
+							<p>
+								Help someone make memories in nature, with the freedom to choose a Protect Earth
+								tour.
+							</p>
+							<p class="gift-price">From {formatMoney(gift.priceRange.minVariantPrice)}</p>
+							<div>
+								<a class="button" href={`/tours/${gift.handle}`}>
+									Buy voucher →
+								</a>
+							</div>
+						</div>
+					</article>
+				);
+			})
+		}
+	</section>
+</Layout>
+
+<style>
+	.gift-list {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-l);
+		padding-block: var(--space-l);
+	}
+
+
+	.gift-card {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		background: var(--white);
+		overflow: hidden;
+	}
+
+	.gift-image {
+		position: relative;
+		min-block-size: 15rem;
+	}
+
+	.gift-image img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.gift-badge {
+		position: absolute;
+		inset: var(--space-s) auto auto var(--space-s);
+		padding: var(--space-3xs) var(--space-xs);
+		border-radius: 999px;
+		background: var(--white);
+		color: var(--green-dark);
+		font-size: var(--font-xs);
+		font-weight: 600;
+	}
+
+	.gift-details {
+		justify-content: center;
+		padding: var(--space-m);
+	}
+
+	.gift-price {
+		font-size: var(--font-m);
+		font-weight: 700;
+	}
+
+	@media screen and (max-width: 740px) {
+		.gift-card {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.gift-image {
+			aspect-ratio: 3 / 2;
+			min-block-size: 0;
+		}
+	}
+</style>
