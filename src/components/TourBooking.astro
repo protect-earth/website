@@ -15,7 +15,6 @@ const { product } = Astro.props;
 const variants = product.variants.nodes;
 const isGift = product.isGiftCard;
 const hasDates = isGift || hasTourDates(variants);
-const allowPurchase = isGift || import.meta.env.FEATURE_ALLOW_TOUR_PURCHASE === 'true';
 const tourVariants = isGift
 	? []
 	: variants.flatMap((variant) => {
@@ -27,7 +26,7 @@ const ticketTypes = [...new Set(tourVariants.map(({ ticketType }) => ticketType)
 ---
 
 {
-	allowPurchase && hasDates && variants.length > 0 && !isGift && !product.requiresSellingPlan ? (
+	hasDates && variants.length > 0 && !isGift && !product.requiresSellingPlan ? (
 		<form
 			class="tour-booking squircle stack"
 			data-tour-tickets
@@ -131,7 +130,7 @@ const ticketTypes = [...new Set(tourVariants.map(({ ticketType }) => ticketType)
 			</div>
 			<p data-status role="status" />
 		</form>
-	) : allowPurchase && isGift && variants.length > 0 ? (
+	) : isGift && variants.length > 0 ? (
 		<form
 			class="tour-booking squircle stack"
 			data-tour-booking
