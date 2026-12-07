@@ -2,6 +2,8 @@
  * Shared utilities for Notion sync scripts
  */
 
+const warnedUnsupportedBlockTypes = new Set();
+
 function toKebabCase(str) {
 	return str
 		.toLowerCase()
@@ -112,14 +114,26 @@ function convertBlockToMarkdown(block, depth = 0) {
 			return caption ? `![${caption}]()\n\n` : '';
 		}
 		default:
-			return richText ? richText + '\n\n' : '';
+			if (richText) return richText + '\n\n';
+			if (!warnedUnsupportedBlockTypes.has(block.type)) {
+				warnedUnsupportedBlockTypes.add(block.type);
+				console.warn(`Warning: Unsupported Notion block type "${block.type}" will be flattened`);
+			}
+			return '';
 	}
 }
 
-async function renderBlocksToMarkdown(blocks) {
+async function renderBlocksToMarkdown(blocks, notion, depth = 0) {
 	let markdown = '';
 	for (const block of blocks) {
-		markdown += convertBlockToMarkdown(block);
+		markdown += convertBlockToMarkdown(block, depth);
+		if (block?.has_children) {
+			const childBlocks = await listAllBlocks(notion, block.id);
+			markdown += await renderBlocksToMarkdown(childBlocks, notion, depth + 1);
+			if (['bulleted_list_item', 'numbered_list_item', 'to_do', 'toggle'].includes(block.type)) {
+				markdown += '\n';
+			}
+		}
 	}
 	return markdown;
 }
@@ -162,9 +176,10 @@ function normalizeContent(content) {
 async function getPageContent(notion, pageId) {
 	try {
 		const blocks = await listAllBlocks(notion, pageId);
-		const rawContent = await renderBlocksToMarkdown(blocks);
+		const rawContent = await renderBlocksToMarkdown(blocks, notion);
 		return normalizeContent(rawContent);
 	} catch (error) {
+		console.warn(`Warning: Could not fetch content for page ${pageId}: ${error.message}`);
 		return '';
 	}
 }

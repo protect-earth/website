@@ -76,7 +76,8 @@ Required env vars:
 Purpose:
 
 - Reads Site Updates from Notion database
-- Converts fields + page blocks to markdown
+- Converts fields and nested page blocks to markdown, preserving an existing body if the Notion body is empty or cannot be fetched
+- Warns when an update references a site ID not found in local site metadata
 - Writes one markdown file per update
 - Localizes image files from the Notion Photos field to `src/assets/site-updates`
 - Ignores Google Drive/external links and only downloads image files

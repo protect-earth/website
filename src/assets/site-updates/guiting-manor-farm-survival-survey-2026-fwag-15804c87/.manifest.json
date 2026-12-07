@@ -1,0 +1,44 @@
+{
+  "notion:https://prod-files-secure.s3.us-west-2.amazonaws.com/23f4fbcc-f25d-41ea-9319-244037d95b1d/4274d3e5-4a65-497c-a513-40639c421f8d/IMG_20260909_144843950_HDR.jpg": {
+    "localName": "8a0ea124502659e7aa8d9343d8a11027d05ed7adcadc65ae391480f86ddea3ec.jpg",
+    "checksum": "8a0ea124502659e7aa8d9343d8a11027d05ed7adcadc65ae391480f86ddea3ec",
+    "sourceChecksum": null,
+    "fileName": "IMG_20260909_144843950_HDR.jpg"
+  },
+  "notion:https://prod-files-secure.s3.us-west-2.amazonaws.com/23f4fbcc-f25d-41ea-9319-244037d95b1d/18f046c0-8050-4afa-953f-3f20be76bf4b/IMG_20260909_144557514_HDR.jpg": {
+    "localName": "50fa59cc1dd3bfe74a224471a62d7d76ea4dfdb4e6cf48296e4251947ec210d5.jpg",
+    "checksum": "50fa59cc1dd3bfe74a224471a62d7d76ea4dfdb4e6cf48296e4251947ec210d5",
+    "sourceChecksum": null,
+    "fileName": "IMG_20260909_144557514_HDR.jpg"
+  },
+  "notion:https://prod-files-secure.s3.us-west-2.amazonaws.com/23f4fbcc-f25d-41ea-9319-244037d95b1d/52391cd0-3074-436d-9fd2-8ffeaa7d7db6/IMG_20260909_144456955_HDR.jpg": {
+    "localName": "911fecc3ae87fb8d15b4c5b872fb0af11d8a05a43800e028996796ae51736c99.jpg",
+    "checksum": "911fecc3ae87fb8d15b4c5b872fb0af11d8a05a43800e028996796ae51736c99",
+    "sourceChecksum": null,
+    "fileName": "IMG_20260909_144456955_HDR.jpg"
+  },
+  "notion:https://prod-files-secure.s3.us-west-2.amazonaws.com/23f4fbcc-f25d-41ea-9319-244037d95b1d/f198a230-c23d-43bc-b67f-d74bc5c3923a/IMG_20260909_143944555_HDR.jpg": {
+    "localName": "ae6ad8914c1e21422471edeb0b0cb91d90efda3a9c68b86845598687f7d4df4c.jpg",
+    "checksum": "ae6ad8914c1e21422471edeb0b0cb91d90efda3a9c68b86845598687f7d4df4c",
+    "sourceChecksum": null,
+    "fileName": "IMG_20260909_143944555_HDR.jpg"
+  },
+  "notion:https://prod-files-secure.s3.us-west-2.amazonaws.com/23f4fbcc-f25d-41ea-9319-244037d95b1d/e848e85f-2095-40c5-a1e4-b81c14b64fd8/IMG_20260909_143603874_HDR.jpg": {
+    "localName": "722c8668a41f0bcdf356c8ef5a2aea55868e4f7653a4dbf3257ce51b0907a9e0.jpg",
+    "checksum": "722c8668a41f0bcdf356c8ef5a2aea55868e4f7653a4dbf3257ce51b0907a9e0",
+    "sourceChecksum": null,
+    "fileName": "IMG_20260909_143603874_HDR.jpg"
+  },
+  "notion:https://prod-files-secure.s3.us-west-2.amazonaws.com/23f4fbcc-f25d-41ea-9319-244037d95b1d/9f450087-4aa6-46d0-a0d4-892556465197/IMG_20260909_143547708_HDR.jpg": {
+    "localName": "e1daa77d05ff039b4a0a58e194925d02a65826a30965241aa0bd76d6c7b4bbb1.jpg",
+    "checksum": "e1daa77d05ff039b4a0a58e194925d02a65826a30965241aa0bd76d6c7b4bbb1",
+    "sourceChecksum": null,
+    "fileName": "IMG_20260909_143547708_HDR.jpg"
+  },
+  "notion:https://prod-files-secure.s3.us-west-2.amazonaws.com/23f4fbcc-f25d-41ea-9319-244037d95b1d/1e712c3b-f731-4a31-84bf-aee3f12a5acc/IMG_20260909_132029027.jpg": {
+    "localName": "27b4e384e36c83542652f8a5653c10364f8fb180aae67a6ab7746b909feaf52b.jpg",
+    "checksum": "27b4e384e36c83542652f8a5653c10364f8fb180aae67a6ab7746b909feaf52b",
+    "sourceChecksum": null,
+    "fileName": "IMG_20260909_132029027.jpg"
+  }
+}

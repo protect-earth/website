@@ -8,30 +8,19 @@ import { fileURLToPath } from 'url';
 import https from 'https';
 import sharp from 'sharp';
 import matter from 'gray-matter';
-import { toKebabCase, formatDate, getPropertyValue, getPageContent } from './notion-utils.js';
+import {
+	toKebabCase,
+	formatDate,
+	getPropertyValue,
+	getPageContent,
+	normalizeContent,
+} from './notion-utils.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PHOTO_MANIFEST_FILENAME = '.manifest.json';
 const MAX_SITE_UPDATE_PHOTOS = 12;
 const isVerbose = process.argv.includes('--verbose');
-
-config();
-
-const NOTION_API_KEY = process.env.NOTION_API_KEY;
-const SITE_UPDATES_DATABASE_ID = process.env.NOTION_SITE_UPDATES_DB_ID;
-
-if (!NOTION_API_KEY) {
-	console.error('Error: NOTION_API_KEY environment variable is required');
-	process.exit(1);
-}
-
-if (!SITE_UPDATES_DATABASE_ID) {
-	console.error('Error: NOTION_SITE_UPDATES_DB_ID environment variable is required');
-	process.exit(1);
-}
-
-const notion = new Client({ auth: NOTION_API_KEY });
 
 function isRemoteUrl(value) {
 	return typeof value === 'string' && /^https?:\/\//.test(value);
@@ -378,14 +367,51 @@ async function localizeSiteUpdatePhotos(photos, slug, imagesDir, tempDir) {
 	return localized;
 }
 
-async function syncSiteUpdates() {
+function getExistingBody(filePath) {
+	if (!fs.existsSync(filePath)) return '';
+
+	try {
+		return matter(fs.readFileSync(filePath, 'utf8')).content || '';
+	} catch (error) {
+		console.warn(`Warning: Could not parse existing file body at ${filePath}: ${error.message}`);
+		return '';
+	}
+}
+
+function getSiteNotionIdLookup(siteMetaDir) {
+	const notionIdLookup = new Set();
+	if (!fs.existsSync(siteMetaDir)) {
+		console.warn(`Warning: Site metadata directory not found at ${siteMetaDir}`);
+		return notionIdLookup;
+	}
+
+	for (const siteMetaFile of fs.readdirSync(siteMetaDir)) {
+		if (!siteMetaFile.toLowerCase().endsWith('.md')) continue;
+		const siteMetaPath = path.join(siteMetaDir, siteMetaFile);
+		try {
+			const notionIds = matter(fs.readFileSync(siteMetaPath, 'utf8')).data.notionIds;
+			if (!Array.isArray(notionIds)) continue;
+			for (const notionId of notionIds) {
+				if (typeof notionId === 'string' && notionId.trim()) {
+					notionIdLookup.add(notionId.trim());
+				}
+			}
+		} catch (error) {
+			console.warn(`Warning: Could not parse site metadata file ${siteMetaPath}: ${error.message}`);
+		}
+	}
+	return notionIdLookup;
+}
+
+export async function syncSiteUpdates(notion, databaseId, directories = {}) {
 	console.log('Syncing Site Updates from Notion...');
 
 	try {
-		const siteUpdatesDir = path.join(__dirname, '../src/content/site-updates');
-		const siteMetaDir = path.join(__dirname, '../src/content/siteMeta');
-		const imagesDir = path.join(__dirname, '../src/assets/site-updates');
-		const tempDir = path.join(__dirname, '../.temp-images');
+		const siteUpdatesDir =
+			directories.siteUpdatesDir ?? path.join(__dirname, '../src/content/site-updates');
+		const siteMetaDir = directories.siteMetaDir ?? path.join(__dirname, '../src/content/siteMeta');
+		const imagesDir = directories.imagesDir ?? path.join(__dirname, '../src/assets/site-updates');
+		const tempDir = directories.tempDir ?? path.join(__dirname, '../.temp-images');
 		const siteNotionIdLookup = getSiteNotionIdLookup(siteMetaDir);
 
 		if (!fs.existsSync(siteUpdatesDir)) fs.mkdirSync(siteUpdatesDir, { recursive: true });
@@ -394,7 +420,7 @@ async function syncSiteUpdates() {
 
 		// Get database info to find the data source ID
 		const database = await notion.databases.retrieve({
-			database_id: SITE_UPDATES_DATABASE_ID,
+			database_id: databaseId,
 		});
 
 		const dataSourceId = database.data_sources?.[0]?.id;
@@ -449,7 +475,7 @@ async function syncSiteUpdates() {
 			const survivalRate = await getPropertyValue(properties['If survival survey, what % alive?']);
 			const treesRestocked = await getPropertyValue(properties['If restocking, how many trees?']);
 
-			const description = await getPageContent(page.id);
+			const description = await getPageContent(notion, page.id);
 			const baseSlug = toKebabCase(title);
 			const shortId = page.id.replace(/-/g, '').slice(-8);
 			const slug = `${baseSlug}-${shortId}`;
@@ -502,7 +528,7 @@ async function syncSiteUpdates() {
 			content += '\n---\n\n';
 
 			const hasDescription = description && description.trim().length > 0;
-			const bodyToWrite = hasDescription ? description : normalizePageContent(existingBody);
+			const bodyToWrite = hasDescription ? description : normalizeContent(existingBody);
 			if (!hasDescription && existingBody.trim().length > 0) {
 				console.warn(
 					`Warning: Preserving existing body for ${slug}.md because Notion body was empty`,
@@ -542,9 +568,21 @@ async function syncSiteUpdates() {
 			);
 		}
 	} catch (error) {
-		console.error(`Error syncing site updates: ${error.message}`);
-		process.exit(1);
+		throw new Error(`Error syncing site updates: ${error.message}`, { cause: error });
 	}
 }
 
-syncSiteUpdates();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+	config();
+	const apiKey = process.env.NOTION_API_KEY;
+	const databaseId = process.env.NOTION_SITE_UPDATES_DB_ID;
+	if (!apiKey || !databaseId) {
+		console.error('Error: NOTION_API_KEY and NOTION_SITE_UPDATES_DB_ID are required');
+		process.exitCode = 1;
+	} else {
+		syncSiteUpdates(new Client({ auth: apiKey }), databaseId).catch((error) => {
+			console.error(error.message);
+			process.exitCode = 1;
+		});
+	}
+}
