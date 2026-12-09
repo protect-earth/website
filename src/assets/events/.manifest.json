@@ -25,6 +25,40 @@
       "../../assets/events/tree-planting-volunteers-wanted-near-knighton-powys-2004080427507/07419a88014c.jpg"
     ]
   },
+  "2006134150247": {
+    "slug": "half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006134150247",
+    "markdown": "src/content/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006134150247.md",
+    "thumbnail": "../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006134150247/dc66c99ea57d.jpg",
+    "mediaIds": [],
+    "galleryImages": [
+      "../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006134150247/dc66c99ea57d.jpg",
+      "../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006134150247/0171bfeef836.jpg",
+      "../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006134150247/03c71342ba97.jpg",
+      "../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006134150247/7c9b485a86ce.jpg"
+    ]
+  },
+  "2006135914524": {
+    "slug": "half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006135914524",
+    "markdown": "src/content/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006135914524.md",
+    "thumbnail": "../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006135914524/1e404d327a33.jpg",
+    "mediaIds": [],
+    "galleryImages": [
+      "../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006135914524/1e404d327a33.jpg",
+      "../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006135914524/f9b14e9e6785.jpg",
+      "../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006135914524/c2c1ff2ab341.jpg"
+    ]
+  },
+  "2006263984585": {
+    "slug": "volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006263984585",
+    "markdown": "src/content/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006263984585.md",
+    "thumbnail": "../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006263984585/f0699a6b5d4b.jpg",
+    "mediaIds": [],
+    "galleryImages": [
+      "../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006263984585/f0699a6b5d4b.jpg",
+      "../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006263984585/6474bdfdc012.jpg",
+      "../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006263984585/2c0bf6291ccb.jpg"
+    ]
+  },
   "2006114713110": {
     "slug": "half-price-hedge-laying-course-for-farm-workers-near-knighton-powys-2006114713110",
     "markdown": "src/content/events/half-price-hedge-laying-course-for-farm-workers-near-knighton-powys-2006114713110.md",
@@ -45,6 +79,28 @@
       "../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-knighton-powys-2006114714113/15dd8ecf07ee.jpg",
       "../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-knighton-powys-2006114714113/40bc8698470b.jpg",
       "../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-knighton-powys-2006114714113/dc66c99ea57d.jpg"
+    ]
+  },
+  "2006282494950": {
+    "slug": "volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006282494950",
+    "markdown": "src/content/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006282494950.md",
+    "thumbnail": "../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006282494950/3c373f212bfe.jpg",
+    "mediaIds": [],
+    "galleryImages": [
+      "../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006282494950/3c373f212bfe.jpg",
+      "../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006282494950/eea785459d2e.jpg",
+      "../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006282494950/2c0bf6291ccb.jpg"
+    ]
+  },
+  "2006297353392": {
+    "slug": "volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006297353392",
+    "markdown": "src/content/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006297353392.md",
+    "thumbnail": "../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006297353392/8b4452904085.jpg",
+    "mediaIds": [],
+    "galleryImages": [
+      "../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006297353392/8b4452904085.jpg",
+      "../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006297353392/f0699a6b5d4b.jpg",
+      "../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006297353392/6474bdfdc012.jpg"
     ]
   }
 }
