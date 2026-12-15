@@ -8,14 +8,38 @@ import Achievements from '../../../components/Achievements.astro';
 import BrandLogos from '../../../components/BrandLogos.astro';
 import { siteConfig } from '../../../config';
 import { heroBusinesses } from '../../../assets/hero-images';
+import { getProduct, imageUrl } from '../../../lib/shopify';
 import businessesSponsor1 from '../../../assets/pages/get-involved/businesses-sponsor1.jpg';
 import businessesSponsor2 from '../../../assets/pages/get-involved/businesses-sponsor2.jpg';
 import businessesVolunteering from '../../../assets/pages/get-involved/businesses-volunteering.jpg';
+import type { SponsorshipTier } from '../../../lib/sponsorship';
 
 const description =
 	'Corporate tree planting with Protect Earth. Fund native woodland on sites across the UK, see exactly where it went, and bring your team out to plant it.';
 
 const { achievements } = siteConfig;
+const corporateTiers: SponsorshipTier[] = await Promise.all(
+	siteConfig.sponsorship.tiers.map(async ({ trees, handle }) => {
+		const product = await getProduct(handle);
+		if (!product) throw new Error(`Sponsorship product "${handle}" was not found`);
+
+		const variant = product.variants.nodes.find((item) => item.availableForSale);
+		if (!variant) throw new Error(`Sponsorship product "${handle}" has no available variants`);
+		const price = Number(variant.price.amount);
+		if (!Number.isFinite(price)) throw new Error(`Sponsorship product "${handle}" has an invalid price`);
+
+		return {
+			trees,
+			price,
+			merchandiseId: variant.id,
+			productHandle: product.handle,
+			productTitle: product.title,
+			productImage: product.featuredImage ? imageUrl(product.featuredImage.url, 600) : '',
+			variantTitle: variant.title,
+			unitPrice: variant.price,
+		};
+	}),
+);
 ---
 
 <Layout
@@ -39,7 +63,7 @@ const { achievements } = siteConfig;
 		</div>
 	</ContentHero>
 
-	<TreeCalculator />
+	<TreeCalculator tiers={corporateTiers} />
 
 	<section class="page-sections wrap">
 		<ContentBlock

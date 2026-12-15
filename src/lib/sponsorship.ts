@@ -2,12 +2,28 @@ import { siteConfig } from '../config';
 
 const { sponsorship, achievements } = siteConfig;
 
+export type SponsorshipTier = {
+	trees: number;
+	price: number;
+	merchandiseId: string;
+	productHandle: string;
+	productTitle: string;
+	productImage: string;
+	variantTitle: string;
+	unitPrice: { amount: string; currencyCode: string };
+};
+
 export type QuoteLine = {
-	variantId: number;
+	merchandiseId: string;
+	productHandle: string;
+	productTitle: string;
+	productImage: string;
+	variantTitle: string;
 	title: string;
 	trees: number;
 	quantity: number;
 	subtotal: number;
+	unitPrice: { amount: string; currencyCode: string };
 };
 
 export type Quote = {
@@ -16,15 +32,11 @@ export type Quote = {
 	perTree: number;
 	acres: number;
 	lines: QuoteLine[];
-	cartUrl: string;
 	needsInvoice: boolean;
 	roundedUpFrom?: number;
 };
 
 export const treesPerAcre = Math.round(achievements.treesPlanted / achievements.acresRestored);
-
-// largest tier first, so that volume pricing can be applied
-const tiers = [...sponsorship.tiers].sort((a, b) => b.trees - a.trees);
 
 export const treeSteps = sponsorship.steps;
 export const minTrees = sponsorship.min;
@@ -37,47 +49,50 @@ export function clampTrees(value: number): number {
 	return Math.min(maxTrees, Math.max(minTrees, Math.round(value)));
 }
 
-function fillBasket(trees: number): { lines: QuoteLine[]; total: number } {
+function fillBasket(trees: number, tiers: SponsorshipTier[]): { lines: QuoteLine[]; total: number } {
 	const lines: QuoteLine[] = [];
 	let remaining = trees;
 	let total = 0;
 
-	for (const tier of tiers) {
+	for (const tier of [...tiers].sort((a, b) => b.trees - a.trees)) {
 		const quantity = Math.floor(remaining / tier.trees);
 		if (quantity === 0) continue;
 
 		remaining -= quantity * tier.trees;
 		total += quantity * tier.price;
 		lines.push({
-			variantId: tier.variantId,
-			title: tier.title,
+			merchandiseId: tier.merchandiseId,
+			productHandle: tier.productHandle,
+			productTitle: tier.productTitle,
+			productImage: tier.productImage,
+			variantTitle: tier.variantTitle,
+			title: tier.productTitle,
 			trees: tier.trees,
 			quantity,
 			subtotal: quantity * tier.price,
+			unitPrice: tier.unitPrice,
 		});
 	}
 
 	return { lines, total };
 }
 
-export function quoteFor(requested: number): Quote {
+export function quoteFor(requested: number, tiers: SponsorshipTier[]): Quote {
 	const asked = clampTrees(requested);
 
 	let trees = asked;
-	let basket = fillBasket(asked);
+	let basket = fillBasket(asked, tiers);
 
 	for (const tier of tiers) {
 		const roundedUp = Math.ceil(asked / tier.trees) * tier.trees;
 		if (roundedUp === asked || roundedUp > maxTrees) continue;
 
-		const candidate = fillBasket(roundedUp);
+		const candidate = fillBasket(roundedUp, tiers);
 		if (candidate.total < basket.total) {
 			trees = roundedUp;
 			basket = candidate;
 		}
 	}
-
-	const items = basket.lines.map((line) => `${line.variantId}:${line.quantity}`).join(',');
 
 	return {
 		trees,
@@ -85,7 +100,6 @@ export function quoteFor(requested: number): Quote {
 		perTree: basket.total / trees,
 		acres: trees / treesPerAcre,
 		lines: basket.lines,
-		cartUrl: `${sponsorship.shopUrl}/cart/${items}?storefront=true`,
 		needsInvoice: trees >= sponsorship.invoiceThreshold,
 		roundedUpFrom: trees === asked ? undefined : asked,
 	};

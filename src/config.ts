@@ -24,18 +24,13 @@ export const siteConfig = {
 		volunteerHours: 14236,
 	},
 
-	// Corporate sponsorship pricing, used by the calculator
-	//
-	// Tiers point at products currently live on shop.protect.earth and must stay up-to-date with them
-	// Variant IDs and prices come from shop.protect.earth/products.json
-	// The calculator fills a basket from the biggest tier down, so the volume pricing already set up on the shop gets applied
+	// Corporate tree calculator tiers refer to products in the on-site sponsorship catalog
 	sponsorship: {
-		shopUrl: 'https://shop.protect.earth',
 		tiers: [
-			{ trees: 100, price: 460, variantId: 45583700623661, title: 'Plant 100 Trees in the UK' },
-			{ trees: 25, price: 120, variantId: 45583702130989, title: 'Plant 25 Trees in the UK' },
-			{ trees: 5, price: 25, variantId: 45583702393133, title: 'Plant 5 Trees in the UK' },
-			{ trees: 1, price: 5, variantId: 45583702491437, title: 'Plant a Tree' },
+			{ trees: 100, handle: 'plant-100-trees' },
+			{ trees: 25, handle: 'plant-10-trees' },
+			{ trees: 5, handle: 'plant-5-trees' },
+			{ trees: 1, handle: 'tree' },
 		],
 		steps: [25, 50, 100, 250, 500, 1000, 2500, 5000, 10000],
 		presets: [100, 500, 1000, 5000],

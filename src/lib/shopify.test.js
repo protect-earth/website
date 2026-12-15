@@ -26,10 +26,73 @@ const {
 	productsOfType,
 } = await server.ssrLoadModule('/src/lib/shopify.ts');
 const { addCartItem, addCartItems, getCart } = await server.ssrLoadModule('/src/lib/cart.ts');
+const { quoteFor } = await server.ssrLoadModule('/src/lib/sponsorship.ts');
 const originalFetch = globalThis.fetch;
 after(async () => {
 	globalThis.fetch = originalFetch;
 	await server.close();
+});
+
+test('builds corporate tree quotes from on-site product variants', () => {
+	const tiers = [
+		{
+			trees: 25,
+			price: 120,
+			merchandiseId: 'gid://shopify/ProductVariant/25',
+			productHandle: 'plant-25-trees',
+			productTitle: 'Plant 25 Trees in the UK',
+			productImage: '/tree.jpg',
+			variantTitle: 'Default Title',
+			unitPrice: { amount: '120.00', currencyCode: 'GBP' },
+		},
+		{
+			trees: 5,
+			price: 25,
+			merchandiseId: 'gid://shopify/ProductVariant/5',
+			productHandle: 'plant-5-trees',
+			productTitle: 'Plant 5 Trees in the UK',
+			productImage: '/trees.jpg',
+			variantTitle: 'Default Title',
+			unitPrice: { amount: '25.00', currencyCode: 'GBP' },
+		},
+		{
+			trees: 1,
+			price: 5,
+			merchandiseId: 'gid://shopify/ProductVariant/1',
+			productHandle: 'tree',
+			productTitle: 'Plant a Tree',
+			productImage: '/one-tree.jpg',
+			variantTitle: 'Default Title',
+			unitPrice: { amount: '5.00', currencyCode: 'GBP' },
+		},
+	];
+	const quote = quoteFor(31, tiers);
+
+	assert.equal(quote.total, 150);
+	assert.deepEqual(
+		quote.lines.map(({ merchandiseId, quantity, unitPrice }) => ({
+			merchandiseId,
+			quantity,
+			unitPrice,
+		})),
+		[
+			{
+				merchandiseId: 'gid://shopify/ProductVariant/25',
+				quantity: 1,
+				unitPrice: { amount: '120.00', currencyCode: 'GBP' },
+			},
+			{
+				merchandiseId: 'gid://shopify/ProductVariant/5',
+				quantity: 1,
+				unitPrice: { amount: '25.00', currencyCode: 'GBP' },
+			},
+			{
+				merchandiseId: 'gid://shopify/ProductVariant/1',
+				quantity: 1,
+				unitPrice: { amount: '5.00', currencyCode: 'GBP' },
+			},
+		],
+	);
 });
 
 test('fetches all product and collection pages, including collection product pages', async () => {

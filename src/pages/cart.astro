@@ -41,7 +41,9 @@ import Layout from '../layouts/Layout.astro';
 			<aside class="cart-summary" aria-labelledby="cart-summary-heading">
 				<h2 id="cart-summary-heading">Order summary</h2>
 				<div class="summary-totals" data-cart-totals></div>
-				<p class="summary-note">One-time and monthly sponsorships are shown separately.</p>
+				<p class="summary-note" data-summary-note hidden>
+					One-time and monthly sponsorships are shown separately.
+				</p>
 				<button class="button checkout-button" type="button" data-checkout>
 					Continue to checkout
 				</button>
@@ -75,6 +77,7 @@ import Layout from '../layouts/Layout.astro';
 	const count = document.querySelector<HTMLElement>('[data-item-count]')!;
 	const listCount = document.querySelector<HTMLElement>('[data-list-count]')!;
 	const totals = document.querySelector<HTMLElement>('[data-cart-totals]')!;
+	const summaryNote = document.querySelector<HTMLElement>('[data-summary-note]')!;
 	const checkoutButton = document.querySelector<HTMLButtonElement>('[data-checkout]')!;
 	const sponsorUrl = '/act-now/sponsor';
 
@@ -216,6 +219,8 @@ import Layout from '../layouts/Layout.astro';
 			layout.hidden = items.length === 0;
 			emptyState.hidden = items.length !== 0;
 			checkoutButton.disabled = items.length === 0;
+			summaryNote.hidden =
+				!items.some((item) => item.recurring) || !items.some((item) => !item.recurring);
 			status.textContent = '';
 			if (items.length === 0) return;
 
@@ -251,6 +256,7 @@ import Layout from '../layouts/Layout.astro';
 			list.replaceChildren();
 			layout.hidden = true;
 			emptyState.hidden = true;
+			summaryNote.hidden = true;
 			checkoutButton.disabled = true;
 			status.textContent =
 				error instanceof Error
@@ -261,7 +267,7 @@ import Layout from '../layouts/Layout.astro';
 
 	checkoutButton.addEventListener('click', async () => {
 		checkoutButton.disabled = true;
-		status.textContent = 'Taking you to checkout…';
+
 		try {
 			const items = getCart();
 			const checkoutUrl = await createCheckout(

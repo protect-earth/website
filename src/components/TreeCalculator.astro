@@ -12,10 +12,16 @@ import {
 	presets,
 	quoteEnquiryUrl,
 	quoteFor,
+	type SponsorshipTier,
 	treeSteps,
 } from '../lib/sponsorship';
 
-const quote = quoteFor(defaultTrees);
+interface Props {
+	tiers: SponsorshipTier[];
+}
+
+const { tiers } = Astro.props;
+const quote = quoteFor(defaultTrees, tiers);
 const season = plantingSeason();
 const { charityNumber } = siteConfig;
 const sliderIndex = Math.max(0, treeSteps.indexOf(defaultTrees));
@@ -23,7 +29,7 @@ const sliderIndex = Math.max(0, treeSteps.indexOf(defaultTrees));
 
 <section class="calculator" id="calculator">
 	<div class="wrap">
-		<div class="calculator__card squircle">
+		<div class="calculator__card squircle" data-tiers={JSON.stringify(tiers)}>
 			<header class="calculator__header">
 				<h2>Work out your impact</h2>
 				<p>Native trees, planted and looked after on sites across the UK.</p>
@@ -117,13 +123,14 @@ const sliderIndex = Math.max(0, treeSteps.indexOf(defaultTrees));
 			</details>
 
 			<div class="calculator__actions">
-				<a class="button" href={quote.cartUrl} data-cart
-					>Sponsor {formatCount(quote.trees)} trees →</a
-				>
+				<button class="button" type="button" data-cart>
+					Add {formatCount(quote.trees)} trees to cart →
+				</button>
 				<a class="button-ghost" href={quoteEnquiryUrl(quote.trees)} data-quote>
 					Get a written quote →
 				</a>
 			</div>
+			<p class="calculator__cart-status" data-cart-status role="status" aria-live="polite" hidden></p>
 
 			<p class="calculator__invoice" data-invoice hidden={!quote.needsInvoice}>
 				If you would rather pay against an invoice and / or plant at a named site, ask us for a
@@ -157,18 +164,22 @@ const sliderIndex = Math.max(0, treeSteps.indexOf(defaultTrees));
 		minTrees,
 		quoteEnquiryUrl,
 		quoteFor,
+		type SponsorshipTier,
 		treeSteps,
 	} from '../lib/sponsorship';
+	import { addCartItems } from '../lib/cart';
 
 	const card = document.querySelector('.calculator__card');
 	if (card) {
+		const tiers = JSON.parse(card.getAttribute('data-tiers') ?? '[]') as SponsorshipTier[];
 		const countInput = card.querySelector('[data-count]') as HTMLInputElement | null;
 		const slider = card.querySelector('[data-slider]') as HTMLInputElement | null;
 		const totalEl = card.querySelector('[data-total]');
 		const perTreeEl = card.querySelector('[data-per-tree]');
 		const acresEl = card.querySelector('[data-acres]');
 		const basketEl = card.querySelector('[data-basket]');
-		const cartEl = card.querySelector('[data-cart]') as HTMLAnchorElement | null;
+		const cartEl = card.querySelector('[data-cart]') as HTMLButtonElement | null;
+		const cartStatusEl = card.querySelector('[data-cart-status]') as HTMLElement | null;
 		const quoteEl = card.querySelector('[data-quote]') as HTMLAnchorElement | null;
 		const invoiceEl = card.querySelector('[data-invoice]') as HTMLElement | null;
 		const roundedEl = card.querySelector('[data-rounded]') as HTMLElement | null;
@@ -184,17 +195,17 @@ const sliderIndex = Math.max(0, treeSteps.indexOf(defaultTrees));
 			);
 
 		const render = (requested: number, syncCount = true) => {
-			const quote = quoteFor(requested);
+			const quote = quoteFor(requested, tiers);
 
 			if (totalEl) totalEl.textContent = formatTotal(quote.total);
 			if (perTreeEl) perTreeEl.textContent = formatPerTree(quote.perTree);
 			if (acresEl) acresEl.textContent = formatAcres(quote.acres);
 			if (cartEl) {
-				cartEl.href = quote.cartUrl;
-				cartEl.textContent = `Sponsor ${formatCount(quote.trees)} trees →`;
+				cartEl.textContent = `Add ${formatCount(quote.trees)} trees to cart →`;
 			}
 			if (quoteEl) quoteEl.href = quoteEnquiryUrl(quote.trees);
 			if (invoiceEl) invoiceEl.hidden = !quote.needsInvoice;
+			if (cartStatusEl) cartStatusEl.hidden = true;
 
 			if (roundedEl) roundedEl.hidden = !quote.roundedUpFrom;
 			if (quote.roundedUpFrom) {
@@ -243,6 +254,36 @@ const sliderIndex = Math.max(0, treeSteps.indexOf(defaultTrees));
 				render(Number(button.dataset.preset));
 			});
 		}
+
+		cartEl?.addEventListener('click', () => {
+			const quote = quoteFor(Number(countInput?.value), tiers);
+			cartEl.disabled = true;
+			try {
+				addCartItems(
+					quote.lines.map((line) => ({
+						merchandiseId: line.merchandiseId,
+						quantity: line.quantity,
+						productHandle: line.productHandle,
+						productTitle: line.productTitle,
+						productImage: line.productImage,
+						variantTitle: line.variantTitle,
+						recurring: false,
+						unitPrice: line.unitPrice,
+					})),
+				);
+				window.location.assign('/cart');
+			} catch (error) {
+				if (cartStatusEl) {
+					cartStatusEl.textContent =
+						error instanceof Error
+							? `Could not add trees to your cart: ${error.message}`
+							: 'Could not add trees to your cart. Please try again.';
+					cartStatusEl.hidden = false;
+				}
+			} finally {
+				cartEl.disabled = false;
+			}
+		});
 	}
 </script>
 
