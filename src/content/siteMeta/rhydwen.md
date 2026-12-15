@@ -3,6 +3,7 @@ tags:
   - woodland creation
 fundingPartners:
   - ecologi
+  - pinwheel
 notionIds:
   - 07ad8d9d-bdc8-4c0c-857f-c6e46cddddf1
 images:
@@ -20,4 +21,3 @@ images:
     ../../assets/sites/rhydwen/a4e87fe5199b3194703aaf92cab22bff60df85c6e96f721ef73f557ad83476d0.jpg
 siteId: 989bded2-7e2f-4fa0-85b3-17823db9f5c5
 ---
-

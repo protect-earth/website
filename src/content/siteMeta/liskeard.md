@@ -1,6 +1,7 @@
 ---
 fundingPartners:
   - ecologi
+  - pinwheel
 tags:
   - woodland creation
   - hedgerow
@@ -35,4 +36,3 @@ images:
     ../../assets/sites/liskeard/84acfced5ef7c7ef43c4dd54ffe03113b7226ff3f4b6ab34c0ac7de4edad9ce8.jpg
 siteId: 8840cb37-9fa6-4ee3-be65-5a2260744d8c
 ---
-
