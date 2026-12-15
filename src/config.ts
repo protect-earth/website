@@ -16,8 +16,8 @@ export const siteConfig = {
 	},
 
 	achievements: {
-		treesPlanted: 161028,
-		survivalRate: 79.9,
+		treesPlanted: 177152,
+		survivalRate: 73.26,
 		hedgerowsMeters: 5180,
 		acresRestored: 400,
 		acresUnderManagement: 248,
