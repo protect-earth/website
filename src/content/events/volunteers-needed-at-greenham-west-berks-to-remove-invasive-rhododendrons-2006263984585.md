@@ -14,7 +14,7 @@ thumbnail: ../../assets/events/volunteers-needed-at-greenham-west-berks-to-remov
 images:
   - ../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006263984585/f0699a6b5d4b.jpg
   - ../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006263984585/6474bdfdc012.jpg
-  - ../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006263984585/2c0bf6291ccb.jpg
+  - ../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006263984585/37fa53f657ff.jpg
 ---
 Intro
 

@@ -14,7 +14,7 @@ thumbnail: ../../assets/events/half-price-hedge-laying-course-for-farm-workers-n
 images:
   - ../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006134150247/dc66c99ea57d.jpg
   - ../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006134150247/0171bfeef836.jpg
-  - ../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006134150247/03c71342ba97.jpg
+  - ../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006134150247/15dd8ecf07ee.jpg
   - ../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006134150247/7c9b485a86ce.jpg
 ---
 Protect Earth is a registered charity, helping farmers and landowners increase tree cover and biodiversity on their land. We plant trees on unused and degraded farmland, use trees to provide shade and shelter for crops and livestock, create wildflower meadows, and help with tree maintenance for saplings that are struggling. We also remove invasive species and offer courses such as this one.

@@ -10,11 +10,11 @@ coordinates:
   - -1.3129259
   - 51.3824658
 eventbriteLink: 'https://www.eventbrite.co.uk/e/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-tickets-2006282494950'
-thumbnail: ../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006282494950/3c373f212bfe.jpg
+thumbnail: ../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006282494950/e69e2824fb5a.jpg
 images:
-  - ../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006282494950/3c373f212bfe.jpg
+  - ../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006282494950/e69e2824fb5a.jpg
   - ../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006282494950/eea785459d2e.jpg
-  - ../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006282494950/2c0bf6291ccb.jpg
+  - ../../assets/events/volunteers-needed-at-greenham-west-berks-to-remove-invasive-rhododendrons-2006282494950/37fa53f657ff.jpg
 ---
 Intro
 

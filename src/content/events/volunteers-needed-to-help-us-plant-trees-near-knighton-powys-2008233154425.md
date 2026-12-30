@@ -1,23 +1,26 @@
 ---
-title: 'Tree Planting Volunteers wanted near Knighton, Powys'
-description: Have fun and help the environment by planting trees with other local volunteers on 12th and  13th December. Everyone welcome.
-pubDate: 2026-12-12T10:00:00.000Z
-startDate: 2026-12-12T10:00:00.000Z
-endDate: 2026-12-12T16:00:00.000Z
+title: 'Volunteers Needed To Help Us Plant Trees near Knighton, Powys'
+description: We are looking for volunteers to help us plant trees on 30th & 31st January to rewild the hillside we own near Knighton. All welcome.
+pubDate: 2027-01-31T10:00:00.000Z
+startDate: 2027-01-31T10:00:00.000Z
+endDate: 2027-01-31T16:00:00.000Z
 onlineEvent: false
 address: 'Knighton, LD7 1UY'
 coordinates:
   - -3.1207862
   - 52.3767625
-eventbriteLink: 'https://www.eventbrite.co.uk/e/tree-planting-volunteers-wanted-near-knighton-powys-tickets-2004080426504'
-thumbnail: ../../assets/events/tree-planting-volunteers-wanted-near-knighton-powys-2004080426504/63281ef858c6.jpg
+eventbriteLink: 'https://www.eventbrite.co.uk/e/volunteers-needed-to-help-us-plant-trees-near-knighton-powys-tickets-2008233154425'
+thumbnail: ../../assets/events/volunteers-needed-to-help-us-plant-trees-near-knighton-powys-2008233154425/55a55da3fc53.jpg
 images:
-  - ../../assets/events/tree-planting-volunteers-wanted-near-knighton-powys-2004080426504/63281ef858c6.jpg
-  - ../../assets/events/tree-planting-volunteers-wanted-near-knighton-powys-2004080426504/5d64cda1007f.jpg
-  - ../../assets/events/tree-planting-volunteers-wanted-near-knighton-powys-2004080426504/833b650f48ad.jpg
-  - ../../assets/events/tree-planting-volunteers-wanted-near-knighton-powys-2004080426504/c61f4002b581.jpg
-  - ../../assets/events/tree-planting-volunteers-wanted-near-knighton-powys-2004080426504/07419a88014c.jpg
+  - ../../assets/events/volunteers-needed-to-help-us-plant-trees-near-knighton-powys-2008233154425/55a55da3fc53.jpg
+  - ../../assets/events/volunteers-needed-to-help-us-plant-trees-near-knighton-powys-2008233154425/6992056e7ec1.jpg
+  - ../../assets/events/volunteers-needed-to-help-us-plant-trees-near-knighton-powys-2008233154425/ce10fdc5f926.jpg
+  - ../../assets/events/volunteers-needed-to-help-us-plant-trees-near-knighton-powys-2008233154425/75bbb0b66abf.jpg
 ---
+Overview
+
+Have fun and help the environment by planting trees with other local volunteers on 30th and 31st January. Everyone welcome.
+
 Introduction
 
 Come and have a fun time with Protect Earth! We appreciate volunteers who are able to come for part of the day, a whole day or even the whole weekend. No previous experience is needed and children are welcome.
@@ -26,7 +29,7 @@ Protect Earth is a registered charity, helping farmers and landowners increase t
 
 What is happening?
 
-We bought this land several years ago thanks to some very generous donations. We are creating a woodland on part of the site to benefit wildlife including declining bird species such as the pied fly catcher and the wood warbler. Since planting we have had droughts and excessive temperatures. Whilst some saplings have done well, we have lost quite a few others, so we will be replacing 1000 trees this weekend. Root dip and mulch will helo them to establish and prevent the soil from drying out around the young trees. Planting earlier in the winter will help too.
+We bought this land several years ago thanks to some very generous donations. We are creating a woodland on part of the site to benefit wildlife including declining bird species such as the pied fly catcher and the wood warbler. Since planting we have had droughts and excessive temperatures. Whilst some saplings have done well, we have lost quite a few others, so we will be replacing 1000 trees this weekend. Root dip and mulch will helo them to establish and prevent the soil from drying out around the young trees. Planting earlier in the year will help too.
 
 We love it when the local community gets involved in their area and we hope the same will happen here, giving us a chance to catch up with friends we've made, and learn what people love about their communities, while talking to them about enriching local biodiversity.
 
@@ -49,5 +52,3 @@ Whenever possible we encourage volunteers to car share, use public transportatio
 What happens if we need to cancel?
 
 Bad weather is difficult to plan for. In general, we will continue to plant if it’s raining, but if a severe storm is forecast or the ground is frozen, we will have to postpone an event. We will try and notify you as soon as we possibly can, and you’ll be invited to the rescheduled event.
-
-If you need to cancel, that's fine, we understand that plans change. But please let us know so that we can plan the day.

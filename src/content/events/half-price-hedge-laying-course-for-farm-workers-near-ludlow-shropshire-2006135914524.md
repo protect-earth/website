@@ -10,9 +10,9 @@ coordinates:
   - -2.712307
   - 52.443048
 eventbriteLink: 'https://www.eventbrite.co.uk/e/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-tickets-2006135914524'
-thumbnail: ../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006135914524/1e404d327a33.jpg
+thumbnail: ../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006135914524/c2396550d249.jpg
 images:
-  - ../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006135914524/1e404d327a33.jpg
+  - ../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006135914524/c2396550d249.jpg
   - ../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006135914524/f9b14e9e6785.jpg
   - ../../assets/events/half-price-hedge-laying-course-for-farm-workers-near-ludlow-shropshire-2006135914524/c2c1ff2ab341.jpg
 ---
